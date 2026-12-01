@@ -42,6 +42,7 @@ cmp.setup({
         nvim_lsp = "[LSP]",
         buffer = "[Buff]",
         path = "[Path]",
+        lazydev = "[Nvim]",
       })[entry.source.name]
       return vim_item
     end,
@@ -53,6 +54,7 @@ cmp.setup({
   },
 
   sources = {
+    { name = 'lazydev', group_index = 0 }, -- Neovim Lua API completion (lazydev.nvim)
     { name = 'path' },
     { name = 'nvim_lsp' },
     { name = 'buffer' },

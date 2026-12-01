@@ -1,6 +1,6 @@
 -- Plugings
 require("plugins.lazy")
-require("plugins.lsp-zero")
+require("plugins.lsp")
 require("plugins.cmp")
 require("plugins.treesitter")
 require("plugins.lualine")

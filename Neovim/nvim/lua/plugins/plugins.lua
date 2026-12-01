@@ -2,28 +2,34 @@ return {
   -- Telescope (fuzzy finder)
   {
     'nvim-telescope/telescope.nvim',
-    tag = '0.1.5',
+    version = '*', -- latest release
     dependencies = { 'nvim-lua/plenary.nvim' }
   },
 
-  -- Treesitter
+  -- Treesitter (the old "master" branch is archived, "main" is the maintained one)
   {
     "nvim-treesitter/nvim-treesitter",
+    branch = "main",
+    lazy = false,
     build = ":TSUpdate"
   },
 
-  -- Mason
-  { "williamboman/mason.nvim" },
-  { "williamboman/mason-lspconfig.nvim" },
+  -- Mason (moved from williamboman/ to mason-org/)
+  { "mason-org/mason.nvim" },
+  { "mason-org/mason-lspconfig.nvim" },
 
-  -- LSP-zero (lsp)
-  {
-    'VonHeikemen/lsp-zero.nvim',
-    branch = 'v3.x',
-    lazy = true
-  },
+  -- LSP (native vim.lsp.config, no lsp-zero needed since Neovim 0.11)
   { 'neovim/nvim-lspconfig' },
-  { "folke/neodev.nvim" },
+  -- Replaces folke/neodev.nvim (archived)
+  {
+    "folke/lazydev.nvim",
+    ft = "lua",
+    opts = {
+      library = {
+        { path = "${3rd}/luv/library", words = { "vim%.uv" } },
+      },
+    },
+  },
   { 'nvimdev/lspsaga.nvim' },
 
   -- Complition
@@ -41,7 +47,8 @@ return {
     'nvim-lualine/lualine.nvim',
     dependencies = { 'nvim-tree/nvim-web-devicons' }
   },
-  { 'echasnovski/mini.indentscope', version = false },
+  -- Moved from echasnovski/ to nvim-mini/
+  { 'nvim-mini/mini.indentscope', version = false },
   { 'akinsho/bufferline.nvim',      version = "*",  dependencies = 'nvim-tree/nvim-web-devicons' },
 
   -- Snippets
@@ -51,9 +58,6 @@ return {
   },
   { "rafamadriz/friendly-snippets" },
   { 'saadparwaiz1/cmp_luasnip' },
-
-  -- Copìlot
-  { 'github/copilot.vim' },
 
   -- Themes
   { "catppuccin/nvim",             name = "catppuccin", priority = 1000 },

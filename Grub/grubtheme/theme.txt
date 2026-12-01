@@ -1,4 +1,4 @@
-# openSUSE grub2 theme
+# Firewatch grub2 theme (basado en el tema de openSUSE)
 
 desktop-color: "#0D202F"
 desktop-image: "fierwatchWallpaper.png"
@@ -49,7 +49,7 @@ terminal-font: "Gnu Unifont Mono Regular 16"
   id = "__timeout__"
   text = "Booting in %d seconds"
   color = "#ffffff"
-  font = "DejaVu Sans Regular 14"
+  font = "DejaVu Sans Bold 14"
 }
 
 #+ progress_bar {
