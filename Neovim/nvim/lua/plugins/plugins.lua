@@ -52,6 +52,9 @@ return {
   { "rafamadriz/friendly-snippets" },
   { 'saadparwaiz1/cmp_luasnip' },
 
+  -- Copìlot
+  { 'github/copilot.vim' },
+
   -- Themes
   { "catppuccin/nvim",             name = "catppuccin", priority = 1000 },
   { "ellisonleao/gruvbox.nvim" },

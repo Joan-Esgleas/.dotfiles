@@ -1,3 +1,4 @@
+
 #!/bin/bash
 iatest=$(expr index "$-" i)
 
@@ -19,7 +20,7 @@ export HISTSIZE=500
 
 export CPLUS_INCLUDE_PATH=/usr/include/c++/11:/usr/include/x86_64-linux-gnu/c++/11
 
-export OLLAMA_MODELS=$HOME/Models/
+export OLLAMA_MODELS=$HOME/.aimodels
 
 # Don't put duplicate lines in the history and do not add lines that start with a space
 export HISTCONTROL=erasedups:ignoredups:ignorespace
@@ -65,8 +66,24 @@ export LESS_TERMCAP_us=$'\E[01;32m'
 alias ls='ls -Fh --color=always'
 alias cat='bat'
 alias python='python3'
+vmscp() {
+    scp -r "vm@192.168.122.177:/var/home/vm/TransferFolder/$1" .
+}
+
 
 
 #starship configuration
 export STARSHIP_CONFIG=~/.config/starship-themes/starship.toml
 eval "$(starship init bash)"
+
+
+# Added by LM Studio CLI (lms)
+export PATH="$PATH:$HOME/.lmstudio/bin"
+# End of LM Studio CLI section
+
+
+# opencode
+export PATH=$HOME/.opencode/bin:$PATH
+
+# Unity CLI
+case ":${PATH}:" in *:"$HOME/.local/bin":*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
