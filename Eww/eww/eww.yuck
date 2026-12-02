@@ -72,12 +72,13 @@
   :namespace "eww-menu"
   (frame (bluetooth-menu)))
 
+;; Focusable on demand: the weather search box takes the keyboard when clicked
 (defwindow calendar_menu
   :monitor 0
   :geometry (geometry :x "0px" :y "8px" :anchor "top center")
   :stacking "overlay"
   :exclusive false
-  :focusable false
+  :focusable "ondemand"
   :namespace "eww-menu"
   (frame (calendar-menu)))
 

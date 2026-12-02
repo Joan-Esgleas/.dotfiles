@@ -14,6 +14,7 @@ declare -A MIME_GROUPS=(
   [pdf]="application/pdf"
   [text]="text/plain text/markdown text/x-shellscript application/x-shellscript text/x-python text/x-csrc text/x-chdr text/x-c++src text/x-lua text/css application/json application/toml application/x-yaml text/x-log"
   [mail]="x-scheme-handler/mailto"
+  [calendar]="text/calendar application/ics x-scheme-handler/webcal"
   [image]="image/png image/jpeg image/gif image/webp image/bmp image/svg+xml image/tiff"
   [video]="video/mp4 video/webm video/x-matroska video/mpeg video/quicktime video/x-msvideo"
   [audio]="audio/mpeg audio/flac audio/ogg audio/x-wav audio/wav audio/mp4 audio/x-opus+ogg"

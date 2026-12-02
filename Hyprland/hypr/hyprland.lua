@@ -33,14 +33,14 @@ end
 ---- MY PROGRAMS ----
 ---------------------
 
--- Terminal, file manager and browser are the ones set in default-apps.conf
+-- Terminal, file manager, browser and calendar are the ones set in default-apps.conf
 -- (scripts/default-app.sh reads it on every keypress; the terminal opens in the
 -- same folder as the focused terminal)
 local defaultApp  = "~/.config/hypr/scripts/default-app.sh "
 local terminal    = defaultApp .. "terminal"
 local fileManager = defaultApp .. "filemanager"
 local webBrowser  = defaultApp .. "browser"
-local calendar    = "merkuro-calendar"
+local calendar    = defaultApp .. "calendar"
 local ewwMenu     = "~/.config/eww/scripts/menu.sh" -- eww menus (also opened from Waybar)
 local menu        = ewwMenu .. " launcher"         -- eww app launcher
 local screenshot  = [[grim -g "$(slurp)" - | swappy -f -]] -- select a region, then annotate/save in swappy
@@ -61,6 +61,10 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("~/.config/hypr/scripts/default-apps.sh") -- default apps from default-apps.conf
     hl.exec_cmd("hypridle")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
+    -- Keyring (Secret Service) for Evolution/GNOME Calendar logins, NetworkManager, etc.: hands the
+    -- KWallet daemon PAM started at login (unlocked with the login password) to this session,
+    -- as Plasma does. Without it nothing provides org.freedesktop.secrets.
+    hl.exec_cmd("/usr/libexec/pam_kwallet_init || /usr/lib/pam_kwallet_init") -- Fedora || Arch
 
     -- GTK settings
     hl.exec_cmd('gsettings set org.gnome.desktop.wm.preferences button-layout ""')

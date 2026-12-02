@@ -24,6 +24,8 @@ hyprpaper
 hyprshutdown
 hyprpwcenter
 hyprpolkitagent
+kf6-kwallet
+pam-kwallet
 hyprqt6engine
 xdg-desktop-portal-hyprland
 plasma-breeze-common
@@ -66,3 +68,4 @@ xdg-desktop-portal-gtk
 adwaita-sans-fonts
 grub2-tools
 grubby
+evolution

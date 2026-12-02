@@ -335,20 +335,76 @@ scrollbar slider {
 
 .cal-time { font-size: 44px; color: $primary; }
 .cal-date { font-size: 14px; color: $dim; margin-bottom: 8px; }
+.cal-event { padding: 6px 10px; }
+.cal-dot { font-size: 12px; }
 
-calendar {
+// Month grid (widgets/calendar.yuck), drawn by eww to put dots on days with events
+.cal-card {
   padding: 6px;
   border-radius: 8px;
   background: $card;
+}
+.cal-head { margin-bottom: 4px; }
+.cal-title {
+  color: $primary;
+  font-weight: bold;
+  border-radius: 6px;
+  &:hover { background: $hover; }
+}
+.cal-arrow {
+  color: $primary;
+  font-size: 18px;
+  padding: 0 10px;
+  border-radius: 6px;
+  &:hover { color: $tertiary; background: $hover; }
+}
+.cal-weekday { color: $tertiary; font-weight: bold; padding: 4px 0; }
+.cal-day {
+  padding: 3px 0 1px 0;
+  border-radius: 6px;
   font-weight: normal;
-  &.header { color: $primary; font-weight: bold; }
-  &.button { color: $primary; padding: 4px; &:hover { color: $tertiary; } }
-  &:selected {
+  &:hover { background: $hover; }
+  &.other { color: rgba($outline, 0.5); }
+  &.today { color: $primary; font-weight: bold; }
+  &.selected {
     background: linear-gradient(45deg, $primary, $tertiary);
     color: $on_primary;
-    border-radius: 6px;
     font-weight: bold;
+    .cal-dot-small { color: $on_primary; }
   }
-  &.highlight { color: $tertiary; font-weight: bold; }
-  &:indeterminate { color: rgba($outline, 0.5); }
 }
+.cal-dots { min-height: 8px; }
+.cal-dot-small { font-size: 6px; }
+
+// Weather, next to the calendar (widgets/calendar.yuck)
+.menu-divider { min-width: 1px; background: rgba($outline, 0.35); margin: 6px 0; }
+.weather-head { margin-bottom: 4px; }
+.weather-place { color: $primary; font-size: 14px; }
+.weather-input {
+  background: rgba(0, 0, 0, 0.35);
+  border: 2px solid $primary_container;
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin: 4px 0;
+  font-weight: normal;
+  caret-color: $primary;
+}
+.weather-hint { margin: 0 0 6px 2px; }
+.weather-result { padding: 6px 10px; font-weight: normal; }
+.weather-now { margin: 8px 0 4px 0; }
+.weather-icon { font-size: 64px; color: $tertiary; margin-right: 12px; }
+.weather-temp { font-size: 44px; color: $primary; }
+.weather-desc { color: $dim; font-size: 14px; }
+.weather-days {
+  margin-top: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: $card;
+}
+.weather-day { padding: 5px 0; font-weight: normal; }
+.weather-day-name { color: $tertiary; font-weight: bold; }
+.weather-day-icon { font-size: 18px; color: $primary; }
+.weather-rain { color: $dim; font-size: 11px; }
+.weather-max { font-weight: bold; }
+.weather-min { color: $dim; }
+.weather-updated { margin-top: 8px; }

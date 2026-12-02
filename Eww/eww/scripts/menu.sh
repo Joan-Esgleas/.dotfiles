@@ -95,8 +95,7 @@ case "$1" in
     # The new menu must be the only one: clear any window eww failed to close
     close_strays || exit 1
     # Fresh state every time a menu opens
-    eww update open_menu="$1" power_confirm="" wifi_pass_for="" \
-      cal_day="$(date +%-d)" cal_month="$(date +%-m)" cal_year="$(date +%Y)"
+    eww update open_menu="$1" power_confirm="" wifi_pass_for=""
     mapfile -t screen < <(screen_args)
     # Fresh data before the window opens: eww doesn't always grow an open window enough when
     # a list changes a lot at once (e.g. the first open after login, with the empty :initial)
@@ -106,6 +105,8 @@ case "$1" in
       power)     eww update wallpaper_open=$picker wallpapers="$("$EWW_DIR/scripts/wallpapers.py" list)" \
                    brightness="$("$EWW_DIR/scripts/brightness.py" list)" ;;
       launcher)  eww update launcher_apps="$("$EWW_DIR/scripts/launcher.py" list)" ;;
+      calendar)  eww update cal="$("$EWW_DIR/scripts/agenda.py" json)" \
+                   weather="$("$EWW_DIR/scripts/weather.py" json)" weather_search=false weather_results='[]' ;;
       audio)     touch "$CAVA_FLAG" ;;
     esac
     eww open closer "${screen[@]}" >/dev/null
@@ -114,6 +115,8 @@ case "$1" in
       exit 1
     fi
     hyprctl dispatch 'hl.dsp.submap("eww-menu")' >/dev/null 2>&1
+    # The forecast is downloaded after opening (if the cached one is old): no wait for the network
+    [ "$1" = calendar ] && setsid -f "$EWW_DIR/scripts/weather.py" refresh >/dev/null 2>&1
     ;;
   *)
     sed -n '2,8p' "$0"; exit 1

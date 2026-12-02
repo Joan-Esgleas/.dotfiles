@@ -3,6 +3,8 @@
 # The packages they need are listed in requirements.txt (Arch) and requirements_fedora.txt:
 #   paru -S --needed - < requirements.txt   (eww, hyprqt6engine and wl-clipboard-history are in the AUR)
 #   sudo dnf install $(cat requirements_fedora.txt)   (the hypr* packages come from a Hyprland COPR)
+# Apps installed as flatpaks (Flathub), on either distro:
+#   flatpak install flathub org.gnome.Calendar
 #
 #   ./setup.sh               every step, asking before each one
 #   ./setup.sh Eww Waybar    only those steps

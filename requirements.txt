@@ -27,6 +27,8 @@ hyprpaper
 hyprshutdown
 hyprpwcenter
 hyprpolkitagent
+kwallet
+kwallet-pam
 hyprqt6engine
 xdg-desktop-portal-hyprland
 breeze
@@ -48,6 +50,7 @@ eww
 matugen
 kdeconnect
 merkuro
+evolution
 alacritty
 firefox
 dolphin
