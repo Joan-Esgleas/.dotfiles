@@ -1,10 +1,32 @@
-;; Network menu: details of the connection (what Waybar's tooltip showed), wired connections,
-;; Wi-Fi on/off, networks to join (with password).
+;; Network menu: internet speed (live), details of the connection (what Waybar's tooltip
+;; showed), wired connections, Wi-Fi on/off, networks to join (with password).
 ;; State from scripts/network.py (nmcli), polled only while the menu is open.
 
 (defpoll net :interval "3s" :run-while {open_menu == "network"}
   :initial '{"online":false,"wifi_device":"","wifi_on":false,"wifi_active":"","networks":[],"wired":[],"details":[],"wired_down":[],"busy":"","has_editor":false}'
   "scripts/network.py status")
+
+;; Download/upload speed of the default route's interface, every second (network.py speed)
+(defpoll net_speed :interval "1s" :run-while {open_menu == "network"}
+  :initial '{"iface":"","down":"--","up":"--","down_mbps":0,"up_mbps":0}'
+  "scripts/network.py speed")
+
+;; Live speed: download and upload, and the download of the last minute as a graph
+(defwidget net-speed []
+  (box :class "card speed" :orientation "v" :space-evenly false :visible {net_speed.iface != ""}
+    (box :space-evenly true :spacing 8
+      (box :space-evenly false :spacing 6
+        (label :class "speed-icon down" :text "󰇚")
+        (box :orientation "v" :space-evenly false
+          (label :class "row-sub" :xalign 0 :text "Download")
+          (label :class "speed-value" :xalign 0 :text {net_speed.down})))
+      (box :space-evenly false :spacing 6
+        (label :class "speed-icon up" :text "󰕒")
+        (box :orientation "v" :space-evenly false
+          (label :class "row-sub" :xalign 0 :text "Upload")
+          (label :class "speed-value" :xalign 0 :text {net_speed.up}))))
+    (graph :class "speed-graph" :value {net_speed.down_mbps} :time-range "60s"
+           :min 0 :max 1 :dynamic true :thickness 2 :line-style "round" :height 36)))
 
 (defvar net_conn_open false)   ; the Active connections dropdown is unfolded
 (defvar net_eth_open false)    ; the Ethernet dropdown is unfolded
@@ -53,6 +75,8 @@
               :tooltip {net.wifi_on ? "Turn Wi-Fi off" : "Turn Wi-Fi on"}
               :onclick "scripts/network.py wifi-toggle"
         {net.wifi_on ? "󰔡" : "󰨙"}))
+
+    (net-speed)
 
     ;; Active connections (their details): a dropdown like the others, folded by default
     (box :orientation "v" :space-evenly false :visible {arraylength(net.details) > 0}

@@ -55,7 +55,10 @@ pipewire-pulseaudio
 pulseaudio-utils
 playerctl
 cava
+mpv
+mpv-mpris
 NetworkManager
+nm-connection-editor
 bluez
 tuned-ppd
 ddcutil

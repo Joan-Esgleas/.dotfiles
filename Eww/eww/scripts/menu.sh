@@ -2,7 +2,7 @@
 # Opens/closes the eww menus (Waybar modules) and the app launcher (SUPER+SPACE).
 #
 #   menu.sh <menu>    toggle a menu: audio, power, network, bluetooth, notifications,
-#                     calendar, launcher
+#                     calendar, launcher, music (YouTube Music)
 #   menu.sh wallpaper the power menu with the wallpaper picker unfolded (SUPER+SHIFT+W)
 #   menu.sh close     close every menu
 #
@@ -14,7 +14,8 @@ EWW_DIR="$(dirname "$(dirname "$(realpath "$0")")")"
 # The monitor Waybar is on (its "output" in waybar/config.jsonc)
 OUTPUT="HDMI-A-1"
 
-# While it exists, scripts/cava.py runs cava for the audio menu's visualizer
+# While it exists (the audio menu is open), scripts/cava.py runs cava for the visualizer
+# and scripts/audio.py positions updates the players' seek bars
 CAVA_FLAG="${XDG_RUNTIME_DIR:-/tmp}/eww-cava-on"
 
 eww() { command eww -c "$EWW_DIR" "$@"; }
@@ -81,7 +82,7 @@ case "$1" in
     eww ping >/dev/null 2>&1 && close_all
     close_strays
     ;;
-  audio|power|network|bluetooth|notifications|calendar|launcher)
+  audio|power|network|bluetooth|notifications|calendar|launcher|music)
     # Without the daemon no menu opens: don't switch to the eww-menu submap, or every
     # SUPER bind but SUPER+SPACE would stop working
     if ! ensure_daemon; then

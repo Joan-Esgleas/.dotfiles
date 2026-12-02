@@ -3,6 +3,7 @@
 ;;   clock -> calendar, volume -> audio, network -> network,
 ;;   bluetooth -> bluetooth, bell -> notifications (dunst),
 ;;   power button -> power (session + power profiles)
+;; and the YouTube Music menu (music), opened from its card in the audio menu or a bind
 ;; Open/close them with scripts/menu.sh <name>; only one is open at a time.
 ;; Styles in eww.scss, colors from the wallpaper (matugen -> colors.scss).
 
@@ -20,6 +21,7 @@
 (include "widgets/notifications.yuck")
 (include "widgets/calendar.yuck")
 (include "widgets/launcher.yuck")
+(include "widgets/music.yuck")
 
 ;; ---------- Windows ----------
 ;; Menus sit on the overlay layer under the bar; the closer covers the rest of the screen
@@ -64,6 +66,16 @@
   :focusable true
   :namespace "eww-menu"
   (frame (network-menu)))
+
+;; Focusable on demand: the search field takes the keyboard when clicked
+(defwindow music_menu
+  :monitor 0
+  :geometry (geometry :x "10px" :y "8px" :anchor "top right")
+  :stacking "overlay"
+  :exclusive false
+  :focusable "ondemand"
+  :namespace "eww-menu"
+  (frame (music-menu)))
 
 (defwindow bluetooth_menu
   :monitor 0

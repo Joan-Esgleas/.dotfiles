@@ -63,6 +63,8 @@ gdk-pixbuf2
 pipewire-pulse
 playerctl
 cava
+mpv
+mpv-mpris
 networkmanager
 bluez
 bluez-utils

@@ -1,5 +1,7 @@
 ;; Audio menu: output/input devices and volume, apps playing sound, media players.
 ;; State from scripts/audio.py (pactl + playerctl), updated on every change.
+;; YouTube Music has its own card (ytm-card, widgets/music.yuck); the others get their seek bar
+;; from audio_pos (scripts/audio.py positions).
 ;; Visualizer: scripts/cava.py (cava runs only while this menu is open, see menu.sh).
 
 (deflisten audio
@@ -41,6 +43,9 @@
               (device-icon :desc {d.desc} :cmd cmd)
               (label :class "row-text" :xalign 0 :hexpand true :limit-width 34 :text {d.desc})
               (label :class "row-check" :visible {d.default} :text "󰄬"))))))))
+
+;; Position and length of each player, every second while this menu is open
+(deflisten audio_pos :initial "{}" "scripts/audio.py positions")
 
 (defvar audio_apps_open false)      ; the APPLICATIONS dropdown is unfolded
 (defvar audio_sinks_open false)     ; the OUTPUT device dropdown is unfolded
@@ -90,18 +95,25 @@
       (cava-bar :v {cava[31]})))
 
 (defwidget media-player [p]
-  (box :class "player" :space-evenly false
-    (box :class "art" :visible {p.art != ""} :style "background-image: url('${p.art}');")
-    (label :class "art art-empty" :visible {p.art == ""} :text "󰎆")
-    (box :orientation "v" :space-evenly false :hexpand true :valign "center"
-      (label :class "media-title" :xalign 0 :limit-width 28 :text {p.title} :tooltip {p.title})
-      (label :class "media-artist" :xalign 0 :limit-width 32
-             :text {p.artist != "" ? "${p.artist} · ${p.label}" : p.label})
-      (box :space-evenly false :halign "start" :spacing 2
-        (button :class "media-btn" :onclick "scripts/audio.py player ${p.name} previous" "󰒮")
-        (button :class "media-btn main" :onclick "scripts/audio.py player ${p.name} play-pause"
-          {p.playing ? "󰏤" : "󰐊"})
-        (button :class "media-btn" :onclick "scripts/audio.py player ${p.name} next" "󰒭")))))
+  (box :class "player" :orientation "v" :space-evenly false
+    (box :space-evenly false
+      (box :class "art" :visible {p.art != ""} :style "background-image: url('${p.art}');")
+      (label :class "art art-empty" :visible {p.art == ""} :text "󰎆")
+      (box :orientation "v" :space-evenly false :hexpand true :valign "center"
+        (label :class "media-title" :xalign 0 :limit-width 28 :text {p.title} :tooltip {p.title})
+        (label :class "media-artist" :xalign 0 :limit-width 32
+               :text {p.artist != "" ? "${p.artist} · ${p.label}" : p.label})
+        (box :space-evenly false :halign "start" :spacing 2
+          (button :class "media-btn" :onclick "scripts/audio.py player ${p.name} previous" "󰒮")
+          (button :class "media-btn main" :onclick "scripts/audio.py player ${p.name} play-pause"
+            {p.playing ? "󰏤" : "󰐊"})
+          (button :class "media-btn" :onclick "scripts/audio.py player ${p.name} next" "󰒭"))))
+    ;; Seek bar: positions come from audio_pos (no length, e.g. a live stream: no bar)
+    (box :class "media-progress" :space-evenly false :visible {(audio_pos[p.name]?.len ?: 0) > 0}
+      (label :class "media-time" :text {audio_pos[p.name]?.pos_str ?: "0:00"})
+      (scale :hexpand true :min 0 :max {audio_pos[p.name]?.len ?: 1} :value {audio_pos[p.name]?.pos ?: 0}
+             :onchange "scripts/audio.py player-seek ${p.name} {}")
+      (label :class "media-time" :text {audio_pos[p.name]?.len_str ?: "0:00"}))))
 
 (defwidget audio-menu []
   (box :orientation "v" :space-evenly false :width 420
@@ -126,8 +138,12 @@
     (device-list :devices {audio.sources} :current {audio.source.desc} :cmd "set-source"
                  :var "audio_sources_open" :open audio_sources_open)
 
-    (box :orientation "v" :space-evenly false :visible {arraylength(audio.players) > 0}
+    ;; eww only runs a deflisten that the open window uses: the seek bars use audio_pos from
+    ;; inside the for, which doesn't count before there's a player, so it's used here too
+    (box :visible false :class {audio_pos == "" ? "" : ""})
+    (box :orientation "v" :space-evenly false :visible {arraylength(audio.players) > 0 || ytm.title != ""}
       (section :text "NOW PLAYING")
+      (box :visible {ytm.title != ""} (ytm-card))
       ;; In its own box: eww puts the children of a for after its siblings
       (box :orientation "v" :space-evenly false
         (for p in {audio.players}

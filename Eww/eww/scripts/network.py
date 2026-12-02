@@ -2,6 +2,7 @@
 """Network backend for the eww network menu (NetworkManager through nmcli).
 
   network.py status               JSON state (defpoll while the menu is open)
+  network.py speed                JSON: download/upload speed of the internet connection
   network.py wifi-toggle          turn the Wi-Fi radio on/off
   network.py rescan               look for networks again
   network.py connect <bssid>      connect to a saved or open network
@@ -19,6 +20,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 BUSY = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "eww-net-busy")
 BSSID = re.compile(r"^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$")
@@ -182,6 +184,73 @@ def status():
     }
 
 
+SPEED_STATE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "eww-net-speed")
+
+
+def default_iface():
+    """The interface of the default route with the lowest metric (the one in use)."""
+    best = None
+    try:
+        with open("/proc/net/route") as f:
+            for line in f.readlines()[1:]:
+                p = line.split()
+                if len(p) > 6 and p[1] == "00000000" and int(p[3], 16) & 1:  # default, up
+                    if best is None or int(p[6]) < best[1]:
+                        best = (p[0], int(p[6]))
+    except OSError:
+        pass
+    return best[0] if best else ""
+
+
+def iface_bytes(iface):
+    with open("/proc/net/dev") as f:
+        for line in f:
+            name, _, rest = line.partition(":")
+            if name.strip() == iface:
+                v = rest.split()
+                return int(v[0]), int(v[8])  # received, sent
+    return None
+
+
+def rate(bits_per_s):
+    """Mb/s, like internet plans: 940 Mb/s, 12.4 Mb/s, 850 kb/s"""
+    if bits_per_s >= 100e6:
+        return f"{bits_per_s / 1e6:.0f} Mb/s"
+    if bits_per_s >= 1e6:
+        return f"{bits_per_s / 1e6:.1f} Mb/s"
+    return f"{bits_per_s / 1e3:.0f} kb/s"
+
+
+def speed():
+    """Speed since the last call (the 1s defpoll), from the byte counters of /proc/net/dev.
+    The previous sample is kept in $XDG_RUNTIME_DIR/eww-net-speed; without one (or after
+    switching interfaces) it measures for half a second first."""
+    iface = default_iface()
+    now = time.monotonic()
+    cur = iface_bytes(iface) if iface else None
+    if cur is None:
+        return {"iface": "", "down": "--", "up": "--", "down_mbps": 0, "up_mbps": 0}
+    prev = None
+    try:
+        with open(SPEED_STATE) as f:
+            name, t, rx, tx = f.read().split()
+            if name == iface and 0.2 < now - float(t) < 10:
+                prev = (float(t), int(rx), int(tx))
+    except (OSError, ValueError):
+        pass
+    if prev is None:
+        prev = (now, *cur)
+        time.sleep(0.5)
+        now, cur = time.monotonic(), iface_bytes(iface) or cur
+    with open(SPEED_STATE, "w") as f:
+        f.write(f"{iface} {now} {cur[0]} {cur[1]}")
+    dt = max(now - prev[0], 1e-3)
+    down = max(0, cur[0] - prev[1]) * 8 / dt
+    up = max(0, cur[1] - prev[2]) * 8 / dt
+    return {"iface": iface, "down": rate(down), "up": rate(up),
+            "down_mbps": round(down / 1e6, 2), "up_mbps": round(up / 1e6, 2)}
+
+
 def find(bssid):
     for r in nm("-f", "BSSID,SSID,SECURITY", "device", "wifi", "list", "--rescan", "no"):
         if len(r) >= 3 and r[0].upper() == bssid.upper():
@@ -233,6 +302,8 @@ def main(argv):
     cmd, args = (argv[0], argv[1:]) if argv else ("", [])
     if cmd == "status":
         print(json.dumps(status()))
+    elif cmd == "speed":
+        print(json.dumps(speed()))
     elif cmd == "wifi-toggle":
         radio = nm("-f", "WIFI", "radio")
         run("nmcli", "radio", "wifi", "off" if radio and radio[0][0] == "enabled" else "on")
@@ -260,7 +331,14 @@ def main(argv):
     elif cmd == "settings":
         editor = shutil.which("nm-connection-editor")
         # Without the editor: nmtui in the default terminal (see setup.sh, Hyprland)
-        target = [editor] if editor else ["xdg-terminal-exec", "nmtui"]
+        if editor:
+            target = [editor]
+        elif shutil.which("nmtui") and shutil.which("xdg-terminal-exec"):
+            target = ["xdg-terminal-exec", "nmtui"]
+        else:
+            notify("No network settings app installed",
+                   "Install nm-connection-editor (Fedora) or network-manager-applet (Arch)")
+            return 0
         subprocess.Popen(target, start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     else:

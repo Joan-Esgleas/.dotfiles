@@ -172,6 +172,19 @@ scale slider {
 .details-key { color: $dim; font-weight: normal; font-size: 12px; min-width: 90px; }
 .details-value { font-size: 12px; }
 
+// Internet speed card
+.speed { margin: 4px 0 8px 0; }
+.speed-icon { font-size: 22px; min-width: 26px; }
+.speed-icon.down { color: $primary; }
+.speed-icon.up { color: $tertiary; }
+.speed-value { font-size: 15px; }
+// The graph draws its line in "color" and fills under it with "background-color"
+.speed-graph {
+  margin-top: 8px;
+  color: $primary;
+  background-color: rgba($primary, 0.18);
+}
+
 // ---------- Text input (Wi-Fi password) ----------
 
 .password-hint { margin: 2px 0 0 36px; }
@@ -209,6 +222,10 @@ scale slider {
 }
 .media-title { font-size: 14px; }
 .media-artist { color: $dim; font-size: 12px; font-weight: normal; }
+// Seek bar under a player (and in the music menu)
+.media-progress { margin-top: 10px; }
+.media-time { color: $dim; font-size: 11px; font-weight: normal; min-width: 40px; }
+.media-progress scale trough { min-width: 0; }
 .media-btn {
   font-size: 18px;
   padding: 2px 10px;
@@ -448,3 +465,52 @@ scrollbar slider {
 .weather-max { font-weight: bold; }
 .weather-min { color: $dim; }
 .weather-updated { margin-top: 8px; }
+
+// ---------- YouTube Music (music menu, and its card in the audio menu) ----------
+
+.ytm-art {
+  border-radius: 8px;
+  background-size: cover;
+  background-position: center;
+  &.empty {
+    background: rgba($primary_container, 0.5);
+    color: $primary;
+    font-size: 18px;
+  }
+}
+.player .ytm-art { margin-right: 12px; &.empty { font-size: 30px; } }
+
+.ytm-controls { margin-top: 4px; margin-left: -10px; }
+.media-btn.off { color: $outline; }
+
+
+.ytm-search { margin: 10px 0 8px 0; padding: 8px 12px; }
+
+.ytm-tabs { margin-bottom: 6px; }
+.ytm-tab {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: $card;
+  color: $dim;
+  &:hover { background: $hover; color: $primary; }
+  &.active {
+    background: linear-gradient(45deg, $primary, $tertiary);
+    color: $on_primary;
+  }
+}
+.ytm-tab-text { font-size: 12px; }
+
+.ytm-list { margin-top: 2px; }
+.ytm-row { padding: 6px 8px; margin-right: 6px; }
+.ytm-row .icon-btn { font-size: 16px; padding: 4px 6px; }
+.ytm-pl-head { margin: 2px 6px 4px 0; }
+
+.ytm-link {
+  color: $dim;
+  font-size: 12px;
+  padding: 2px 8px;
+  margin: 12px 6px 4px 0;
+  border-radius: 6px;
+  &:hover { color: $primary; background: $hover; }
+}
+.ytm-error { color: $error; }

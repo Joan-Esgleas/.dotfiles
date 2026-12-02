@@ -10,8 +10,12 @@
   audio.py stream-volume <index> <0-100>
   audio.py stream-mute <index>
   audio.py player <name> <play-pause|next|previous>
+  audio.py positions              JSON {player: position and length} every second while the
+                                  audio menu is open (deflisten, for the seek bars)
+  audio.py player-seek <name> <seconds>
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -86,19 +90,23 @@ def streams():
 
 
 SAFE_PLAYER = re.compile(r"^[A-Za-z0-9._-]+$")
+# The mpv of YouTube Music (scripts/ytm.py) plays from its local stream server:
+# it has its own card in the audio menu (widgets/music.yuck), so it isn't listed here
+YTM_STREAM = re.compile(r"^http://127\.0\.0\.1:\d+/stream/")
 
 
 def players():
-    fmt = "{{playerName}}\x1f{{status}}\x1f{{xesam:artist}}\x1f{{xesam:title}}\x1f{{mpris:artUrl}}"
+    fmt = ("{{playerName}}\x1f{{status}}\x1f{{xesam:artist}}\x1f{{xesam:title}}\x1f{{mpris:artUrl}}"
+           "\x1f{{xesam:url}}")
     out = []
     names = [n for n in run("playerctl", "-l").split() if SAFE_PLAYER.match(n)]
     for name in names:
         line = run("playerctl", "-p", name, "metadata", "--format", fmt).strip("\n")
         parts = line.split("\x1f")
-        if len(parts) != 5:
+        if len(parts) != 6:
             continue
-        _, status, artist, title, art = parts
-        if not title and not artist:
+        _, status, artist, title, art, url = parts
+        if (not title and not artist) or YTM_STREAM.match(url):
             continue
         art = unquote(art[7:]) if art.startswith("file://") else ""
         out.append({
@@ -111,6 +119,41 @@ def players():
             "art": art,
         })
     return out
+
+
+# menu.sh creates it while the audio menu is open (cava.py uses it too)
+MENU_OPEN = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "eww-cava-on")
+
+
+def fmt_time(s):
+    s = int(s)
+    return f"{s // 3600}:{s % 3600 // 60:02d}:{s % 60:02d}" if s >= 3600 else f"{s // 60}:{s % 60:02d}"
+
+
+def positions():
+    """Apart from the rest of the state: positions change every second, and a change in
+    audio.players makes eww rebuild the player cards (a seek bar being dragged would go away)."""
+    fmt = "{{playerInstance}}\x1f{{position}}\x1f{{mpris:length}}"   # the name playerctl -l gives
+    print("{}", flush=True)
+    last = "{}"
+    while True:
+        if os.path.exists(MENU_OPEN):
+            out = {}
+            for line in run("playerctl", "-a", "metadata", "--format", fmt).splitlines():
+                parts = line.split("\x1f")
+                if len(parts) != 3 or not SAFE_PLAYER.match(parts[0]):
+                    continue
+                try:  # microseconds; no length for live streams
+                    pos, length = int(parts[1] or 0) // 1000000, int(float(parts[2] or 0)) // 1000000
+                except ValueError:
+                    continue
+                out[parts[0]] = {"pos": min(pos, length), "len": length,
+                                 "pos_str": fmt_time(min(pos, length)), "len_str": fmt_time(length)}
+            line = json.dumps(out)
+            if line != last:
+                print(line, flush=True)
+                last = line
+        time.sleep(1)
 
 
 def state():
@@ -194,6 +237,10 @@ def main(argv):
         run("pactl", "set-sink-input-mute", str(int(args[0])), "toggle")
     elif cmd == "player" and SAFE_PLAYER.match(args[0]) and args[1] in ("play-pause", "next", "previous"):
         run("playerctl", "-p", args[0], args[1])
+    elif cmd == "positions":
+        positions()
+    elif cmd == "player-seek" and len(args) == 2 and SAFE_PLAYER.match(args[0]):
+        run("playerctl", "-p", args[0], "position", str(max(0, int(float(args[1])))))
     elif cmd == "dump":
         print(json.dumps(state(), indent=2))
     else:
