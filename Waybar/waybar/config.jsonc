@@ -16,12 +16,13 @@
     "network",
     "bluetooth",
     "group/audio",
+    "custom/notifications",
     "custom/poweroff", "custom/spacer"],
 
 "custom/spacer":{ "format": " ", "tooltip": false },
 
 // No tooltips in the bar: every module has "tooltip": false (style.css hides the tray's).
-// Clicking clock, network, bluetooth, volume and power opens their eww menu
+// Clicking clock, network, bluetooth, volume, the bell and power opens their eww menu
 // (~/.config/eww; scripts/menu.sh toggles it, clicking outside closes it).
 // Keep awake and the power profile are in the power menu.
 // Screen brightness is in the power menu too (eww).
@@ -172,6 +173,18 @@
   //"format-icons": [<i class='fa-solid fa-wifi-slash'></i>],
 },
 
+
+// Bell: dunst's history in an eww menu. 󰂞 N = unread, 󰂛 = do not disturb (right click)
+// notifications.py sends signal 9 after every change, so it updates at once
+"custom/notifications": {
+  "tooltip": false,
+  "exec": "~/.config/eww/scripts/notifications.py bar",
+  "return-type": "json",
+  "interval": 2,
+  "signal": 9,
+  "on-click": "~/.config/eww/scripts/menu.sh notifications",
+  "on-click-right": "~/.config/eww/scripts/notifications.py dnd",
+},
 
 "custom/poweroff": {
   "tooltip": false,

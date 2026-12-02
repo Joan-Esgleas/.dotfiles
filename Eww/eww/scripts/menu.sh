@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Opens/closes the eww menus (Waybar modules) and the app launcher (SUPER+SPACE).
 #
-#   menu.sh <menu>    toggle a menu: audio, power, network, bluetooth, calendar, launcher
+#   menu.sh <menu>    toggle a menu: audio, power, network, bluetooth, notifications,
+#                     calendar, launcher
 #   menu.sh wallpaper the power menu with the wallpaper picker unfolded (SUPER+SHIFT+W)
 #   menu.sh close     close every menu
 #
@@ -80,7 +81,7 @@ case "$1" in
     eww ping >/dev/null 2>&1 && close_all
     close_strays
     ;;
-  audio|power|network|bluetooth|calendar|launcher)
+  audio|power|network|bluetooth|notifications|calendar|launcher)
     # Without the daemon no menu opens: don't switch to the eww-menu submap, or every
     # SUPER bind but SUPER+SPACE would stop working
     if ! ensure_daemon; then
@@ -102,6 +103,9 @@ case "$1" in
     case "$1" in
       network)   eww update net="$("$EWW_DIR/scripts/network.py" status)" ;;
       bluetooth) eww update bt="$("$EWW_DIR/scripts/bluetooth.py" status)" ;;
+      # Listed as unread one last time, then marked as read (the bell stops counting them)
+      notifications) eww update notif="$("$EWW_DIR/scripts/notifications.py" list)"
+                     "$EWW_DIR/scripts/notifications.py" seen ;;
       power)     eww update wallpaper_open=$picker wallpapers="$("$EWW_DIR/scripts/wallpapers.py" list)" \
                    brightness="$("$EWW_DIR/scripts/brightness.py" list)" ;;
       launcher)  eww update launcher_apps="$("$EWW_DIR/scripts/launcher.py" list)" ;;

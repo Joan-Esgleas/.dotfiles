@@ -1,0 +1,51 @@
+;; Notifications menu (Waybar bell): dunst's history, newest first, do not disturb and clear.
+;; State from scripts/notifications.py (dunstctl), polled only while the menu is open.
+;; Click a notification to show it again (and click its action), 󰅖 removes it.
+
+(defpoll notif :interval "2s" :run-while {open_menu == "notifications"}
+  :initial '{"running":false,"dnd":false,"count":0,"unread":0,"more":0,"items":[]}'
+  "scripts/notifications.py list")
+
+(defwidget notif-row [n]
+  (box :class "row notif ${n.unread ? 'unread' : ''} ${n.critical ? 'critical' : ''}"
+       :space-evenly false
+    (button :hexpand true :tooltip "Show it again" :onclick "scripts/notifications.py show ${n.id}"
+      (box :space-evenly false :spacing 6
+        (box :class "notif-image" :valign "start" :visible {n.image != ""}
+             :style {n.image != "" ? "background-image: url('${n.image}');" : ""})
+        (label :class "row-icon notif-icon" :valign "start" :visible {n.image == ""} :text {n.icon})
+        (box :orientation "v" :space-evenly false :hexpand true
+          (box :space-evenly false
+            (label :class "row-sub" :xalign 0 :hexpand true :limit-width 30 :text {n.app})
+            (label :class "row-sub" :xalign 1 :text {n.age})
+            (label :class "notif-dot" :visible {n.unread} :tooltip "New" :text "●"))
+          (label :class "row-text notif-summary" :xalign 0 :limit-width 32 :text {n.summary})
+          (label :class "notif-body" :xalign 0 :visible {n.body != ""} :text {n.body}))))
+    (button :class "row-x" :valign "start" :tooltip "Remove"
+            :onclick "scripts/notifications.py rm ${n.id}"
+      "󰅖")))
+
+(defwidget notifications-menu []
+  (box :orientation "v" :space-evenly false :width 400
+    (header :icon {notif.dnd ? "󰂛" : notif.unread > 0 ? "󰂞" : "󰂚"}
+            :title "Notifications"
+            :sub {!notif.running ? "dunst isn't running"
+                  : notif.dnd ? "Do not disturb: popups are hidden"
+                  : notif.count == 0 ? "No notifications"
+                  : notif.count == 1 ? "1 notification" : "${notif.count} notifications"}
+      (button :class "icon-btn ${notif.dnd ? '' : 'off'}" :visible {notif.running}
+              :tooltip {notif.dnd ? "Turn do not disturb off" : "Do not disturb"}
+              :onclick "scripts/notifications.py dnd"
+        {notif.dnd ? "󰂛" : "󰂠"})
+      (button :class "icon-btn" :visible {notif.count > 0} :tooltip "Clear all"
+              :onclick "scripts/notifications.py clear"
+        "󰎟"))
+
+    (label :class "empty" :xalign 0 :visible {notif.running && notif.count == 0}
+           :text "You're all caught up")
+    (box :class "notif-list" :orientation "v" :space-evenly false :spacing 4
+         :visible {notif.count > 0}
+      (for n in {notif.items}
+        (notif-row :n n)))
+    (label :class "empty" :xalign 0 :visible {notif.more > 0}
+           :text "+${notif.more} older")))

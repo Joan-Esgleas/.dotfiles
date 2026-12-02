@@ -281,6 +281,46 @@ scale slider {
 .profile-icon { font-size: 16px; margin-right: 6px; }
 .profile-label { font-size: 12px; }
 
+// SYSTEM tiles: CPU, GPU, RAM, disk
+.stat { padding: 8px 10px; }
+.stat-name { font-size: 13px; }
+.stat-value { font-size: 15px; color: $primary; }
+.stat-bar {
+  margin-top: 6px;
+  trough { min-height: 5px; border-radius: 3px; background: rgba(0, 0, 0, 0.45); }
+  progress { min-height: 5px; border-radius: 3px; background: linear-gradient(90deg, $primary, $tertiary); }
+}
+.stat.warn {
+  .stat-value { color: $tertiary; }
+  .stat-bar progress { background: $tertiary; }
+}
+.stat.hot {
+  .stat-value, .row-icon { color: $error; }
+  .stat-bar progress { background: $error; }
+}
+
+// ---------- Notifications ----------
+
+.notif-list { margin-top: 8px; }
+.notif {
+  background: $card;
+  padding: 8px 6px 8px 10px;
+  &.critical { background: rgba($error, 0.18); .notif-icon { color: $error; } }
+}
+// Unread: a dot on the right, after the age
+.notif-dot { color: $primary; font-size: 9px; margin: 0 2px 0 9px; }
+.notif-icon { font-size: 20px; color: $primary; margin-top: 2px; }
+.notif-image {
+  min-width: 32px;
+  min-height: 32px;
+  margin: 2px 4px 0 0;
+  border-radius: 6px;
+  background-size: cover;
+  background-position: center;
+}
+.notif-summary { font-weight: bold; margin-top: 1px; }
+.notif-body { color: $dim; font-size: 12px; font-weight: normal; margin-top: 2px; }
+
 // ---------- Wallpaper picker (power menu) ----------
 
 .wall-grid { margin-top: 8px; }

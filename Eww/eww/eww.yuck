@@ -1,7 +1,8 @@
 ;; App launcher (SUPER+SPACE, see hyprland.lua) and the menus opened from Waybar
 ;; (see waybar/config.jsonc):
 ;;   clock -> calendar, volume -> audio, network -> network,
-;;   bluetooth -> bluetooth, power button -> power (session + power profiles)
+;;   bluetooth -> bluetooth, bell -> notifications (dunst),
+;;   power button -> power (session + power profiles)
 ;; Open/close them with scripts/menu.sh <name>; only one is open at a time.
 ;; Styles in eww.scss, colors from the wallpaper (matugen -> colors.scss).
 
@@ -16,6 +17,7 @@
 (include "widgets/power.yuck")
 (include "widgets/network.yuck")
 (include "widgets/bluetooth.yuck")
+(include "widgets/notifications.yuck")
 (include "widgets/calendar.yuck")
 (include "widgets/launcher.yuck")
 
@@ -71,6 +73,15 @@
   :focusable false
   :namespace "eww-menu"
   (frame (bluetooth-menu)))
+
+(defwindow notifications_menu
+  :monitor 0
+  :geometry (geometry :x "10px" :y "8px" :anchor "top right")
+  :stacking "overlay"
+  :exclusive false
+  :focusable false
+  :namespace "eww-menu"
+  (frame (notifications-menu)))
 
 ;; Focusable on demand: the weather search box takes the keyboard when clicked
 (defwindow calendar_menu

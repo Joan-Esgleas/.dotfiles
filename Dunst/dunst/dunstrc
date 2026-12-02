@@ -99,6 +99,7 @@
 	idle_threshold = 0
 
 	# Which monitor should the notifications be displayed on.
+	# The main monitor (monitors.primary) is set in dunstrc.d/monitor.conf, written by hyprland.lua
 	monitor = 0
 
 	# Display notification on focused monitor. Possible modes are:

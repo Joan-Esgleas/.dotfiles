@@ -1,4 +1,5 @@
-;; Power menu: lock, log out, reload Hyprland, reboot, shut down, idle inhibitor
+;; Power menu: lock, log out, reload Hyprland, reboot, shut down, system info (CPU/GPU
+;; temperature and load, RAM, disk), idle inhibitor
 ;; (keep awake), screen brightness, power profiles and a wallpaper picker (~/.config/Wallpapers).
 ;; Log out, reboot and shut down ask for a second click (power_confirm).
 
@@ -34,6 +35,30 @@
 (defpoll power_info :interval "60s" :run-while {open_menu == "power"}
   :initial '{"title":"","uptime":""}'
   "scripts/power.sh info")
+
+(defpoll sysinfo :interval "2s" :run-while {open_menu == "power"}
+  :initial '{"cpu":{"temp":null,"load":0},"gpu":{"temp":null,"load":0,"vram":""},"ram":{"perc":0,"text":""},"disk":{"perc":0,"text":""}}'
+  "scripts/sysinfo.py")
+
+;; One tile of the SYSTEM grid: big value, a detail line and a bar (load or fill)
+;; level: "" / "warn" / "hot" colors the value and the bar
+(defwidget stat-tile [icon name value sub perc ?level]
+  (box :class "card stat ${level ?: ''}" :orientation "v" :space-evenly false :hexpand true
+    (box :space-evenly false :spacing 6
+      (label :class "row-icon accent" :text icon)
+      (label :class "stat-name" :xalign 0 :hexpand true :text name)
+      (label :class "stat-value" :xalign 1 :text value))
+    (label :class "row-sub" :xalign 0 :limit-width 28 :text sub)
+    ;; Never 0: GTK draws an empty progress bar ~21px tall instead of its 5px
+    (progress :class "stat-bar" :value {perc < 1 ? 1 : perc})))
+
+;; 85°C+ hot, 70°C+ warm (for the bars: 90% / 75%)
+(defwidget temp-tile [icon name t load ?extra]
+  (stat-tile :icon icon :name name
+             :value {t == "null" || t == "" ? "--" : "${t}°C"}
+             :sub "${load}% load${(extra ?: '') != '' ? ' · ${extra}' : ''}"
+             :perc load
+             :level {t != "null" && t != "" && t >= 85 ? "hot" : t != "null" && t != "" && t >= 70 ? "warn" : ""}))
 
 ;; confirm: true -> the first click only arms the button
 (defwidget power-button [action icon text ?confirm ?danger]
@@ -91,6 +116,20 @@
       (power-button :action "reload"   :icon "󰑓" :text "Reload")
       (power-button :action "reboot"   :icon "󰜉" :text "Reboot" :confirm true)
       (power-button :action "shutdown" :icon "⏻" :text "Power off" :confirm true :danger true))
+
+    (section :text "SYSTEM")
+    (box :orientation "v" :space-evenly false
+      (box :spacing 8 :space-evenly true
+        (temp-tile :icon "󰻠" :name "CPU" :t {sysinfo.cpu.temp} :load {sysinfo.cpu.load})
+        (temp-tile :icon "󰢮" :name "GPU" :t {sysinfo.gpu.temp} :load {sysinfo.gpu.load}
+                   :extra {sysinfo.gpu.vram}))
+      (box :spacing 8 :space-evenly true
+        (stat-tile :icon "󰍛" :name "RAM" :value "${sysinfo.ram.perc}%" :sub {sysinfo.ram.text}
+                   :perc {sysinfo.ram.perc}
+                   :level {sysinfo.ram.perc >= 90 ? "hot" : sysinfo.ram.perc >= 75 ? "warn" : ""})
+        (stat-tile :icon "󰋊" :name "Disk" :value "${sysinfo.disk.perc}%" :sub {sysinfo.disk.text}
+                   :perc {sysinfo.disk.perc}
+                   :level {sysinfo.disk.perc >= 90 ? "hot" : sysinfo.disk.perc >= 75 ? "warn" : ""})))
 
     (section :text "IDLE")
     (button :class "row ${idle_inhibited ? 'active' : ''}"

@@ -188,6 +188,13 @@ window#waybar > box {
   color: red;
 }
 
+#custom-notifications {
+  color: @textcolor;
+  margin: 0px 6px 0px 6px;
+}
+#custom-notifications.unread { color: @tertiary; font-weight: bold; }
+#custom-notifications.dnd, #custom-notifications.off { color: @outline; }
+
 #custom-poweroff {
   color: @error;
   font-weight: bold;
