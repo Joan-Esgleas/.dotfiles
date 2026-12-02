@@ -1,6 +1,10 @@
-@define-color bgcolor rgba(23, 23, 23, 0.43);
-@define-color textcolor #A1BDCE;
-@define-color bordercolor #888789;
+/* Palette generated from the wallpaper by matugen (see ~/.config/matugen) */
+@import "colors.css";
+
+/* Dark color with the wallpaper's hue (surface is almost black for every image) */
+@define-color bgcolor alpha(@secondary_container, 0.6);
+@define-color textcolor @primary;
+@define-color bordercolor @primary_container;
 
 * {  
     font-family: "JetBrains Mono Nerd Font";
@@ -46,6 +50,7 @@ window#waybar {
 
 #workspaces button:hover {
   background: @textcolor;
+  color: @on_primary;
   border-radius: 90px;
   animation: ws_hover 20s ease-in-out 1;
   transition: all 0.5s cubic-bezier(.55,-0.68,.48,1.682);
@@ -74,7 +79,7 @@ window#waybar {
 }
 
 #tray menu {
-  background: rgba(33, 40, 64, 0.95);
+  background: alpha(@surface_container, 0.95);
   color: @textcolor;
   border-radius: 3px;
   min-height: 20px;
@@ -145,6 +150,15 @@ window#waybar {
   background-color: @textcolor;
 }
 
+#idle_inhibitor {
+  color: @textcolor;
+  margin: 0px 6px 0px 6px;
+}
+
+#idle_inhibitor.activated {
+  color: @tertiary;
+}
+
 #power-profiles-daemon { 
   color: @textcolor;
   font-weight: normal;
@@ -169,7 +183,7 @@ window#waybar {
 }
 
 #custom-poweroff {
-  color: #d10845;
+  color: @error;
   font-weight: bold;
   opacity: 1;
   margin: 0px 6px 0px 6px;

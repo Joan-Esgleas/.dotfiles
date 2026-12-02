@@ -1,0 +1,23 @@
+# matugen: Material You colors from the wallpaper
+# Run by ~/.config/hypr/scripts/wallpaper.sh, which also reloads Hyprland and Waybar.
+# Template syntax: https://github.com/InioX/matugen/wiki
+
+[config]
+
+[templates.hyprland]
+input_path  = "~/.config/matugen/templates/hyprland-colors.lua"
+output_path = "~/.config/hypr/colors.lua"
+
+[templates.waybar]
+input_path  = "~/.config/matugen/templates/waybar-colors.css"
+output_path = "~/.config/waybar/colors.css"
+
+# hyprlauncher, hyprpwcenter, hyprpolkitagent, hyprshutdown (sourced by hyprtoolkit.conf)
+[templates.hyprtoolkit]
+input_path  = "~/.config/matugen/templates/hyprtoolkit-colors.conf"
+output_path = "~/.config/hypr/colors-hyprtoolkit.conf"
+
+# Lock screen (sourced by hyprlock.conf)
+[templates.hyprlock]
+input_path  = "~/.config/matugen/templates/hyprlock-colors.conf"
+output_path = "~/.config/hypr/colors-hyprlock.conf"

@@ -1,0 +1,12 @@
+/* Default colors (the original theme), copied to colors.css until matugen generates one */
+@define-color primary            #A1BDCE;
+@define-color on_primary         #171717;
+@define-color secondary          #888789;
+@define-color primary_container  #888789;
+@define-color secondary_container #171717;
+@define-color tertiary           #edd08c;
+@define-color surface            #171717;
+@define-color surface_container  #212840;
+@define-color on_surface         #c5c8c6;
+@define-color outline            #888789;
+@define-color error              #d10845;
