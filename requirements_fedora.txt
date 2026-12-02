@@ -41,13 +41,10 @@ xdg-utils
 xdg-terminal-exec
 kf6-kconfig
 matugen
-kde-connect
-merkuro
 alacritty
 firefox
 dolphin
 waybar
-network-manager-applet
 blueman
 python3
 python3-gobject
