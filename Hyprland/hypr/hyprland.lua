@@ -270,10 +270,12 @@ hl.bind(key("W"),         hl.dsp.exec_cmd(wallpaper .. " next")) -- next wallpap
 hl.bind(key("SHIFT + W"), hl.dsp.exec_cmd(wallpaper .. " pick")) -- choose one in the eww picker
 
 -- While an eww menu or the launcher is open, menu.sh switches to this submap: Escape closes
--- it, SUPER+SPACE toggles the launcher. Closing the menu goes back to the normal binds.
+-- it, SUPER+SPACE toggles the launcher, Print takes a screenshot (the menu stays open, so it
+-- can be in it). Closing the menu goes back to the normal binds.
 hl.define_submap("eww-menu", function()
     hl.bind("Escape",     hl.dsp.exec_cmd(ewwMenu .. " close"))
     hl.bind(key("space"), hl.dsp.exec_cmd(menu))
+    hl.bind("Print",      hl.dsp.exec_cmd(screenshot))
 end)
 
 -- Screenshot (region select, then edit in swappy)

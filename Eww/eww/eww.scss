@@ -246,23 +246,26 @@ scale slider {
   margin-right: 6px;
 }
 
-// Visualizer (cava) under the players: 32 bars of 6px, 6px apart, centered in the card
-.cava-card {
-  background: $card;
-  border-radius: 8px;
-  padding: 8px 10px;
-  margin-top: 4px;
-}
+// Visualizer (cava) on top of the NOW PLAYING cards: 32 bars of 6px, 6px apart, centered,
+// growing up out of the first card's top edge. The cards there keep their gap below them
+// instead of above, so the first one touches the bars.
+.now-playing { margin-top: 6px; }
+.now-playing .player { margin-top: 0; margin-bottom: 4px; }
+.cava-top { margin-top: 0; }  // the bars rarely reach the top: their own height is the gap
+// The height is set here: the GTK theme gives vertical bars a tall min-height of their own,
+// which wins over the box's :height
 .cava-bar {
   min-width: 6px;
+  min-height: 0;
   trough {
     min-width: 6px;
-    border-radius: 3px;
-    background: rgba($primary, 0.08);
+    min-height: 20px;
+    background: transparent;
   }
   progress {
     min-width: 6px;
-    border-radius: 3px;
+    min-height: 0;
+    border-radius: 3px 3px 0 0;
     background: linear-gradient(0deg, $primary, $tertiary);
   }
 }

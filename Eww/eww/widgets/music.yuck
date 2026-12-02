@@ -17,7 +17,7 @@
 (defwidget ytm-cover [art size]
   (box :class "ytm-art ${art == '' ? 'empty' : ''}" :width size :height size
        :style {art != "" ? "background-image: url('${art}');" : ""}
-    (label :visible {art == ""} :text "󰝚")))
+    (label :visible {art == ""} :text "")))
 
 (defwidget tab-btn [name icon text]
   (button :class "ytm-tab ${ytm_lists.tab == name || (name == 'playlists' && ytm_lists.tab == 'playlist') ? 'active' : ''}"
@@ -128,7 +128,7 @@ EWW_QUERY_END")))
 
 (defwidget music-menu []
   (box :orientation "v" :space-evenly false :width 480
-    (header :icon "󰝚" :title "YouTube Music"
+    (header :icon "" :title "YouTube Music"
             :sub {ytm_lists.auth ? "" : "Not logged in: search only"}
       (button :class "icon-btn" :tooltip "Reload from YouTube Music" :onclick "scripts/ytm.py refresh" "󰑐")
       (button :class "icon-btn" :tooltip "Close" :onclick "scripts/menu.sh close" "󰅖"))
@@ -170,5 +170,5 @@ EWW_QUERY_END")))
             (button :class "media-btn main" :onclick "scripts/ytm.py toggle"
               {ytm.status == "paused" ? "󰐊" : "󰏤"})
             (button :class "media-btn" :onclick "scripts/ytm.py next" "󰒭"))
-          (button :class "icon-btn" :tooltip "Open YouTube Music" :onclick "scripts/menu.sh music" "󰝚"))))
+          (button :class "icon-btn" :tooltip "Open YouTube Music" :onclick "scripts/menu.sh music" ""))))
     (ytm-seek)))

@@ -118,6 +118,10 @@ def players():
             "title": title,
             "art": art,
         })
+    # The visualizer sits on top of the card that is playing (the first one, if several)
+    for i, p in enumerate(out):
+        p["first"] = i == 0
+        p["viz"] = p is next((q for q in out if q["playing"]), None)
     return out
 
 
@@ -170,6 +174,7 @@ def state():
         "sink": sink, "source": source,
         "sinks": sinks, "sources": sources,
         "streams": streams(), "players": plist,
+        "playing_any": any(p["playing"] for p in plist),
     }
 
 

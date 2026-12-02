@@ -60,7 +60,7 @@
 
 ;; 32 bars, as many as scripts/cava.py asks cava for
 (defwidget visualizer []
-  (box :class "cava" :space-evenly false :spacing 6 :height 44 :halign "center" :hexpand true
+  (box :class "cava" :space-evenly false :spacing 6 :height 20 :halign "center" :hexpand true
       (cava-bar :v {cava[0]})
       (cava-bar :v {cava[1]})
       (cava-bar :v {cava[2]})
@@ -141,16 +141,25 @@
     ;; eww only runs a deflisten that the open window uses: the seek bars use audio_pos from
     ;; inside the for, which doesn't count before there's a player, so it's used here too
     (box :visible false :class {audio_pos == "" ? "" : ""})
-    (box :orientation "v" :space-evenly false :visible {arraylength(audio.players) > 0 || ytm.title != ""}
-      (section :text "NOW PLAYING")
-      (box :visible {ytm.title != ""} (ytm-card))
+    (box :class "now-playing" :orientation "v" :space-evenly false
+         :visible {arraylength(audio.players) > 0 || ytm.title != ""}
+      ;; The bars grow up out of the top edge of the card that is playing (no gap: see
+      ;; .now-playing): YouTube Music's, else the first player playing (audio.py marks it viz),
+      ;; else the first card
+      (box :orientation "v" :space-evenly false :visible {ytm.title != ""}
+        (box :class "cava-top" :hexpand true
+             :visible {ytm.status == "playing" || ytm.status == "loading" || !audio.playing_any}
+          (visualizer))
+        (ytm-card))
       ;; In its own box: eww puts the children of a for after its siblings
       (box :orientation "v" :space-evenly false
         (for p in {audio.players}
-          (media-player :p p)))
-      (box
-        (box :class "cava-card" :hexpand true
-          (visualizer))))
+          (box :orientation "v" :space-evenly false
+            (box :class "cava-top" :hexpand true
+                 :visible {ytm.status != "playing" && ytm.status != "loading"
+                           && (p.viz || (!audio.playing_any && ytm.title == "" && p.first))}
+              (visualizer))
+            (media-player :p p)))))
 
     ;; Apps playing sound: a dropdown (folded by default, remembers how you left it)
     (box :orientation "v" :space-evenly false :visible {arraylength(audio.streams) > 0}
