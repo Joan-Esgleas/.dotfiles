@@ -4,4 +4,4 @@ Theme/gtk-4.0/bookmarks
 Waybar/waybar/colors.css
 Dunst/dunst/dunstrc.d/colors.conf
 Eww/eww/colors.scss
-$HOME/.dotfiles/Hyprland/hypr/monitors.lua
+Hyprland/hypr/monitors.lua
