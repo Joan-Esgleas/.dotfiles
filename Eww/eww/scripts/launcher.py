@@ -21,6 +21,7 @@ CACHE_DIR = os.path.expanduser("~/.cache/eww")
 APPS_CACHE = os.path.join(CACHE_DIR, "launcher-apps.json")
 USAGE = os.path.join(CACHE_DIR, "launcher-usage.json")
 MAX_RESULTS = 30
+CACHE_VERSION = 2  # bump when the cached fields change
 SAFE_ID = re.compile(r"^[A-Za-z0-9._@+-]+$")
 DESKTOP = {"hyprland", "Hyprland"}
 
@@ -67,20 +68,31 @@ def parse_desktop(path):
 
 
 def icon_resolver():
-    """Icon names GTK (Papirus) knows, so missing ones fall back to a generic icon."""
+    """Icon name -> image file in the GTK theme (Papirus), or "" if the theme lacks it.
+
+    The launcher draws every icon from its file at 32x32: by name, GTK shows an icon at the
+    size of its file when the theme has no small one (e.g. only a 256 or 1024 px png).
+    """
     try:
         import gi
         gi.require_version("Gtk", "3.0")
         from gi.repository import Gtk
         theme = Gtk.IconTheme.get_default()
-        return theme.has_icon if theme else (lambda _: True)
     except Exception:
-        return lambda _: True
+        theme = None
+    if not theme:
+        return lambda _: ""
+
+    def resolve(name):
+        info = theme.lookup_icon(name, 64, 0)
+        return (info.get_filename() or "") if info else ""
+    return resolve
 
 
 def build_cache():
     dirs = app_dirs()
-    has_icon = icon_resolver()
+    icon_file = icon_resolver()
+    fallback_icon = icon_file("application-x-executable")
     apps, ids = [], set()
     # Earlier dirs win (~/.local/share overrides /usr/share)
     for d in dirs:
@@ -103,9 +115,12 @@ def build_cache():
                 if (only and not only & DESKTOP) or never & DESKTOP:
                     continue
                 icon = e.get("Icon", "")
-                icon_path = icon if icon.startswith("/") and os.path.isfile(icon) else ""
-                if not icon_path and (not icon or not has_icon(icon)):
-                    icon = "application-x-executable"
+                if icon.startswith("/"):
+                    icon_path = icon if os.path.isfile(icon) else ""
+                else:
+                    icon_path = icon_file(icon) if icon else ""
+                if not icon_path:
+                    icon, icon_path = "application-x-executable", fallback_icon
                 exe = os.path.basename(e.get("Exec", "").split(" ")[0])
                 apps.append({
                     "id": app_id,
@@ -114,7 +129,7 @@ def build_cache():
                     "comment": e.get("GenericName") or e.get("Comment", ""),
                     "search": " ".join([e.get("GenericName", ""), e.get("Comment", ""),
                                         e.get("Keywords", "").replace(";", " "), exe]).lower(),
-                    "icon": "" if icon_path else icon,
+                    "icon": "" if icon_path else icon,  # by name only if no file was found
                     "icon_path": icon_path,
                 })
     apps.sort(key=lambda a: a["name"].lower())
@@ -123,7 +138,7 @@ def build_cache():
     os.makedirs(CACHE_DIR, exist_ok=True)
     tmp = f"{APPS_CACHE}.{os.getpid()}"
     with open(tmp, "w") as f:
-        json.dump({"signature": signature(dirs), "apps": apps}, f)
+        json.dump({"version": CACHE_VERSION, "signature": signature(dirs), "apps": apps}, f)
     os.replace(tmp, APPS_CACHE)
     return apps
 
@@ -132,6 +147,8 @@ def load_apps(rebuild_if_stale=True):
     try:
         with open(APPS_CACHE) as f:
             data = json.load(f)
+        if data.get("version") != CACHE_VERSION:
+            raise ValueError("old cache format")
         if not rebuild_if_stale or data.get("signature") == signature(app_dirs()):
             return data["apps"]
     except (OSError, ValueError, KeyError):
