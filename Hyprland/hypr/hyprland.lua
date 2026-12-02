@@ -285,11 +285,12 @@ hl.bind(key("SHIFT + right"), hl.dsp.window.move({ direction = "right" }))
 hl.bind(key("SHIFT + up"),    hl.dsp.window.move({ direction = "up" }))
 hl.bind(key("SHIFT + down"),  hl.dsp.window.move({ direction = "down" }))
 
--- Switch workspaces with mainMod + [0-9]
+-- Switch workspaces with mainMod + [0-9], always on the focused monitor: the workspace is
+-- brought here (if the other monitor is showing it, the two monitors swap workspaces)
 -- Move active window to a workspace with mainMod + SHIFT + [0-9]
 for i = 1, 10 do
     local n = i % 10 -- workspace 10 is on key 0
-    hl.bind(key(n),              hl.dsp.focus({ workspace = i }))
+    hl.bind(key(n),              hl.dsp.focus({ workspace = i, on_current_monitor = true }))
     hl.bind(key("SHIFT + " .. n), hl.dsp.window.move({ workspace = i }))
 end
 
