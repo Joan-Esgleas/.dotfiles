@@ -1,0 +1,89 @@
+;; Network menu: details of the connection (what Waybar's tooltip showed), wired connections,
+;; Wi-Fi on/off, networks to join (with password).
+;; State from scripts/network.py (nmcli), polled only while the menu is open.
+
+(defpoll net :interval "3s" :run-while {open_menu == "network"}
+  :initial '{"online":false,"wifi_device":"","wifi_on":false,"wifi_active":"","networks":[],"wired":[],"details":[],"wired_down":[],"busy":"","has_editor":false}'
+  "scripts/network.py status")
+
+(defwidget wifi-row [n]
+  (box :orientation "v" :space-evenly false
+    (box :class "row ${n.active ? 'active' : ''} ${net.busy == n.bssid ? 'busy' : ''}" :space-evenly false
+      (button :hexpand true
+              :tooltip {n.active ? "Disconnect" : n.needs_password ? "Enter the password" : "Connect"}
+              :onclick {n.active ? "scripts/network.py disconnect ${net.wifi_device}"
+                        : n.needs_password ? "${EWW_CMD} update wifi_pass_for=${wifi_pass_for == n.bssid ? '' : n.bssid}"
+                        : "scripts/network.py connect ${n.bssid}"}
+        (box :space-evenly false :spacing 6
+          (label :class "row-icon" :text {n.icon} :tooltip "${n.signal}%")
+          (box :orientation "v" :space-evenly false :hexpand true
+            (label :class "row-text" :xalign 0 :limit-width 30 :text {n.ssid})
+            (label :class "row-sub" :xalign 0
+                   :visible {n.active || n.known || net.busy == n.bssid}
+                   :text {net.busy == n.bssid ? "Connecting…" : n.active ? "Connected" : "Saved"}))
+          (box :space-evenly false :spacing 8
+            (label :class "dim" :visible {n.secure} :text "󰌾")
+            (label :class "row-check" :visible {n.active} :text "󰄬"))))
+      (button :class "row-x" :visible {n.known} :tooltip "Forget this network"
+              :onclick "scripts/network.py forget ${n.bssid}"
+        "󰆴"))
+    ;; Password: read from stdin (a quoted heredoc), so any character in it is safe
+    (revealer :reveal {wifi_pass_for == n.bssid} :transition "slidedown" :duration "150ms"
+      (box :orientation "v" :space-evenly false
+      (label :class "row-sub password-hint" :xalign 0 :text "Password for ${n.ssid} (Enter to connect)")
+      (input :class "password" :password true
+             :onaccept "${EWW_CMD} update wifi_pass_for=''; scripts/network.py connect-pass ${n.bssid} <<'EWW_PASSWORD_END'
+{}
+EWW_PASSWORD_END")))))
+
+(defwidget network-menu []
+  (box :orientation "v" :space-evenly false :width 400
+    (header :icon {net.wifi_active != "" ? "󰖩" : net.online ? "󰈀" : "󰖪"}
+            :title "Network"
+            :sub {net.wifi_active != "" ? net.wifi_active : net.online ? "Wired" : "Offline"}
+      (button :class "icon-btn ${net.wifi_on ? '' : 'off'}" :visible {net.wifi_device != "" && net.wifi_on}
+              :tooltip "Scan again" :onclick "scripts/network.py rescan"
+        "󰑐")
+      (button :class "toggle ${net.wifi_on ? '' : 'off'}" :visible {net.wifi_device != ""}
+              :tooltip {net.wifi_on ? "Turn Wi-Fi off" : "Turn Wi-Fi on"}
+              :onclick "scripts/network.py wifi-toggle"
+        {net.wifi_on ? "󰔡" : "󰨙"}))
+
+    (box :orientation "v" :space-evenly false :visible {arraylength(net.details) > 0}
+      (section :text "CONNECTION")
+      (for d in {net.details}
+        (box :class "card details" :orientation "v" :space-evenly false
+          (box :class "details-title" :space-evenly false :spacing 6
+            (label :class "row-icon accent" :text {d.icon})
+            (label :xalign 0 :limit-width 32 :text {d.title}))
+          (for r in {d.rows}
+            (box :class "details-row" :space-evenly false
+              (label :class "details-key" :xalign 0 :text {r.k})
+              (label :class "details-value" :xalign 1 :hexpand true :limit-width 30 :text {r.v}))))))
+
+    ;; Connected cables are in the CONNECTION card above
+    (box :orientation "v" :space-evenly false :visible {arraylength(net.wired_down) > 0}
+      (section :text "ETHERNET")
+      (for w in {net.wired_down}
+        (box :class "row ${w.connected ? 'active' : ''}" :space-evenly false :spacing 6
+          (label :class "row-icon" :text {w.connected ? "󰈀" : "󰈂"})
+          (box :orientation "v" :space-evenly false :hexpand true
+            (label :class "row-text" :xalign 0 :limit-width 30
+                   :text {w.connected ? w.connection : "Disconnected"})
+            (label :class "row-sub" :xalign 0 :text "${w.device}${w.ip != '' ? ' · ' + w.ip : ''}"))
+          (label :class "row-check" :visible {w.connected} :text "󰄬"))))
+
+    (section :text "WI-FI")
+    (label :class "empty" :xalign 0 :visible {net.wifi_device == ""} :text "No Wi-Fi adapter")
+    (label :class "empty" :xalign 0 :visible {net.wifi_device != "" && !net.wifi_on} :text "Wi-Fi is off")
+    (label :class "empty" :xalign 0
+           :visible {net.wifi_device != "" && net.wifi_on && arraylength(net.networks) == 0}
+           :text "Looking for networks…")
+    (box :orientation "v" :space-evenly false
+         :visible {arraylength(net.networks) > 0}
+      (box :orientation "v" :space-evenly false
+        (for n in {net.networks}
+          (wifi-row :n n))))
+
+    (button :class "footer-btn" :onclick "scripts/menu.sh close; scripts/network.py settings"
+      {net.has_editor ? "󰒓  Network settings" : "󰒓  Network settings (nmtui)"})))

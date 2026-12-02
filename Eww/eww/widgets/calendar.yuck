@@ -1,0 +1,19 @@
+;; Calendar menu: clock, date and a month calendar (today selected, scroll/arrows to move).
+;; menu.sh resets cal_* to today every time the menu opens.
+
+(defvar cal_day 1)
+(defvar cal_month 1)
+(defvar cal_year 2026)
+
+(defpoll cal_time :interval "1s" :run-while {open_menu == "calendar"} :initial ""
+  "date +%H:%M:%S")
+(defpoll cal_date :interval "60s" :run-while {open_menu == "calendar"} :initial ""
+  "date '+%A, %-d %B %Y'")
+
+(defwidget calendar-menu []
+  (box :orientation "v" :space-evenly false :width 340
+    (label :class "cal-time" :text cal_time)
+    (label :class "cal-date" :text cal_date)
+    (calendar :day cal_day :month cal_month :year cal_year :show-details false)
+    (button :class "footer-btn" :onclick "scripts/menu.sh close; setsid -f merkuro-calendar >/dev/null 2>&1"
+      "󰃭  Open calendar app")))

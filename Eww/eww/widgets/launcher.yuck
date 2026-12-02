@@ -1,0 +1,38 @@
+;; App launcher (SUPER+SPACE): type to search, Enter opens the first result,
+;; arrows/Tab move through the list, Escape or a click outside closes it.
+;; Results from scripts/launcher.py; menu.sh fills them in before the window opens.
+
+(defvar launcher_apps "[]")
+
+(defwidget app-icon [a]
+  (box :class "app-icon" :width 32 :height 32
+    (image :visible {a.icon_path == ""} :icon {a.icon != "" ? a.icon : "application-x-executable"}
+           :icon-size "dnd")
+    (image :visible {a.icon_path != ""} :path {a.icon_path != "" ? a.icon_path : "/dev/null"}
+           :image-width 32 :image-height 32)))
+
+(defwidget launcher-menu []
+  (box :orientation "v" :space-evenly false :width 560
+    ;; The search text reaches the script through a quoted heredoc, so any character is safe
+    (box :class "search" :space-evenly false :spacing 10
+      (label :class "search-icon" :text "󰍉")
+      (input :class "search-input" :hexpand true
+             :onchange "scripts/launcher.py search <<'EWW_QUERY_END'
+{}
+EWW_QUERY_END"
+             :onaccept "scripts/launcher.py launch-first <<'EWW_QUERY_END'
+{}
+EWW_QUERY_END"))
+    (label :class "empty" :visible {arraylength(launcher_apps) == 0} :text "No apps found")
+    (scroll :class "app-list" :vscroll true :hscroll false :height 440
+            :visible {arraylength(launcher_apps) > 0}
+      (box :orientation "v" :space-evenly false
+        (for a in launcher_apps
+          (button :class "app-row ${a.key == launcher_apps[0].key ? 'first' : ''}"
+                  :onclick "scripts/launcher.py launch ${a.key}"
+            (box :space-evenly false :spacing 12
+              (app-icon :a a)
+              (box :orientation "v" :space-evenly false :valign "center" :hexpand true
+                (label :class "app-name" :xalign 0 :limit-width 44 :text {a.name})
+                (label :class "app-comment" :xalign 0 :limit-width 56 :visible {a.comment != ""}
+                       :text {a.comment})))))))))

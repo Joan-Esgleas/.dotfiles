@@ -33,17 +33,21 @@ end
 ---- MY PROGRAMS ----
 ---------------------
 
--- Opens in the same directory as the focused terminal (scripts/terminal-cwd.sh)
-local terminal    = "~/.config/hypr/scripts/terminal-cwd.sh alacritty"
-local fileManager = "dolphin"
+-- Terminal, file manager and browser are the ones set in default-apps.conf
+-- (scripts/default-app.sh reads it on every keypress; the terminal opens in the
+-- same folder as the focused terminal)
+local defaultApp  = "~/.config/hypr/scripts/default-app.sh "
+local terminal    = defaultApp .. "terminal"
+local fileManager = defaultApp .. "filemanager"
+local webBrowser  = defaultApp .. "browser"
 local calendar    = "merkuro-calendar"
-local webBrowser  = "firefox"
-local menu        = "hyprlauncher"   -- replaces wofi
+local ewwMenu     = "~/.config/eww/scripts/menu.sh" -- eww menus (also opened from Waybar)
+local menu        = ewwMenu .. " launcher"         -- eww app launcher
 local screenshot  = [[grim -g "$(slurp)" - | swappy -f -]] -- select a region, then annotate/save in swappy
 local locker      = "pidof hyprlock || hyprlock"
 local logout      = "hyprshutdown"   -- closes apps gracefully, then exits Hyprland
 local wallpaper   = "~/.config/hypr/scripts/wallpaper.sh" -- changes wallpaper + theme colors
-local audioMixer  = "hyprpwcenter"   -- PipeWire control center (replaces pavucontrol)
+local audioMixer  = "hyprpwcenter"   -- PipeWire control center (also the gear in the eww audio menu)
 
 
 -------------------
@@ -54,8 +58,8 @@ local audioMixer  = "hyprpwcenter"   -- PipeWire control center (replaces pavuco
 hl.on("hyprland.start", function()
     -- Hypr ecosystem
     hl.exec_cmd(wallpaper .. " restore") -- starts hyprpaper with the last wallpaper
+    hl.exec_cmd("~/.config/hypr/scripts/default-apps.sh") -- default apps from default-apps.conf
     hl.exec_cmd("hypridle")
-    hl.exec_cmd("hyprlauncher -d") -- launcher daemon, so the first open is instant
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
 
     -- GTK settings
@@ -71,10 +75,11 @@ hl.on("hyprland.start", function()
 
     -- Bar, notifications and tray apps (no Hypr-ecosystem equivalents)
     hl.exec_cmd("waybar")
+    hl.exec_cmd("eww daemon") -- menus opened from Waybar (~/.config/eww), ready before the first click
+    hl.exec_cmd("~/.config/eww/scripts/brightness.py refresh") -- finds the screens (ddcutil is slow)
     hl.exec_cmd("dunst")
     hl.exec_cmd("wl-clipboard-history -t")
-    hl.exec_cmd("blueman-applet")
-    hl.exec_cmd("nm-applet --indicator")
+    -- Network and Bluetooth are managed from the eww menus (no nm-applet / blueman-applet)
     hl.exec_cmd("kdeconnect-indicator")
 end)
 
@@ -99,10 +104,10 @@ hl.env("HYPRCURSOR_SIZE", "24")
 -- See https://wiki.hypr.land/configuring/core/config-options/
 hl.config({
     general = {
-        gaps_in  = 4,
-        gaps_out = { top = 7, right = 4, bottom = 4, left = 4 },
+        gaps_in  = 6,
+        gaps_out = { top = 5, right = 4, bottom = 0, left = 4 },
 
-        border_size = 2,
+        border_size = 4,
 
         col = {
             active_border   = { colors = { theme.active_border_1, theme.active_border_2 }, angle = 45 },
@@ -120,15 +125,15 @@ hl.config({
     },
 
     decoration = {
-        rounding = 5,
+        rounding = 10,
 
         active_opacity   = 1.0,
-        inactive_opacity = 0.97,
+        inactive_opacity = 0.80,
 
         shadow = {
             enabled      = true,
-            range        = 4,
-            render_power = 3,
+            range        = 10,
+            render_power = 4,
             color        = theme.shadow,
         },
 
@@ -244,7 +249,14 @@ hl.bind(key("J"),      hl.dsp.layout("togglesplit"))   -- dwindle
 hl.bind(key("L"),      hl.dsp.exec_cmd(locker))
 hl.bind(key("A"),      hl.dsp.exec_cmd(audioMixer))
 hl.bind(key("W"),         hl.dsp.exec_cmd(wallpaper .. " next")) -- next wallpaper, recolors everything
-hl.bind(key("SHIFT + W"), hl.dsp.exec_cmd(wallpaper .. " pick")) -- choose wallpaper from a list
+hl.bind(key("SHIFT + W"), hl.dsp.exec_cmd(wallpaper .. " pick")) -- choose one in the eww picker
+
+-- While an eww menu or the launcher is open, menu.sh switches to this submap: Escape closes
+-- it, SUPER+SPACE toggles the launcher. Closing the menu goes back to the normal binds.
+hl.define_submap("eww-menu", function()
+    hl.bind("Escape",     hl.dsp.exec_cmd(ewwMenu .. " close"))
+    hl.bind(key("space"), hl.dsp.exec_cmd(menu))
+end)
 
 -- Screenshot (region select, then edit in swappy)
 hl.bind("Print", hl.dsp.exec_cmd(screenshot))
@@ -254,6 +266,12 @@ hl.bind(key("left"),  hl.dsp.focus({ direction = "left" }))
 hl.bind(key("right"), hl.dsp.focus({ direction = "right" }))
 hl.bind(key("up"),    hl.dsp.focus({ direction = "up" }))
 hl.bind(key("down"),  hl.dsp.focus({ direction = "down" }))
+
+-- Move the active window with mainMod + SHIFT + arrow keys
+hl.bind(key("SHIFT + left"),  hl.dsp.window.move({ direction = "left" }))
+hl.bind(key("SHIFT + right"), hl.dsp.window.move({ direction = "right" }))
+hl.bind(key("SHIFT + up"),    hl.dsp.window.move({ direction = "up" }))
+hl.bind(key("SHIFT + down"),  hl.dsp.window.move({ direction = "down" }))
 
 -- Switch workspaces with mainMod + [0-9]
 -- Move active window to a workspace with mainMod + SHIFT + [0-9]
@@ -353,11 +371,20 @@ hl.window_rule({
     center = true,
 })
 
--- Blur behind hyprlauncher (like the old wofi layer rule)
+-- Blur behind the eww app launcher (its background is translucent, see eww.scss)
 hl.layer_rule({
-    name  = "hyprlauncher-blur",
-    match = { namespace = "^(hyprlauncher)$" },
+    name  = "eww-launcher-blur",
+    match = { namespace = "^(eww-launcher)$" },
     blur  = true,
+    ignore_alpha = 0.1,   -- don't blur outside the rounded corners
+})
+
+-- Blur behind dunst notifications (their background is translucent, see dunstrc.d/colors.conf)
+hl.layer_rule({
+    name  = "notifications-blur",
+    match = { namespace = "^(notifications)$" },
+    blur  = true,
+    ignore_alpha = 0.1,   -- don't blur outside the rounded corners
 })
 
 -- ONLYOFFICE

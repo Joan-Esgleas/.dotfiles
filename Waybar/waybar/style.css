@@ -1,8 +1,9 @@
 /* Palette generated from the wallpaper by matugen (see ~/.config/matugen) */
 @import "colors.css";
 
-/* Dark color with the wallpaper's hue (surface is almost black for every image) */
-@define-color bgcolor alpha(@secondary_container, 0.6);
+/* Dark color with the wallpaper's hue (surface is almost black for every image).
+   Opaque: the gradient border is painted behind the whole bar and would show through. */
+@define-color bgcolor mix(@secondary_container, @surface, 0.4);
 @define-color textcolor @primary;
 @define-color bordercolor @primary_container;
 
@@ -13,47 +14,74 @@
     font-size: 18px;
 }
 
+/* Rounded border with the same gradient as Hyprland's window borders (primary -> tertiary,
+   45deg). GTK can't round a gradient border, so the window is painted with the gradient
+   and the bar's contents sit 3px inside it with their own background. */
 window#waybar {
+  background: linear-gradient(45deg, alpha(@primary, 0.93), alpha(@tertiary, 0.93));
+  border: none;
+  border-radius: 10px;
+}
+
+/* No tooltips in the bar (config.jsonc turns them off; this also hides the tray apps') */
+tooltip {
+  opacity: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+window#waybar > box {
+  margin: 3px;
   background: @bgcolor;
-  /*background: #0F0F17;*/
-  /*  border-radius: 15px; */
-  /*  border: 2px solid #124323; */
-  border: 3px solid @bordercolor;
-  border-radius: 10px
+  border-radius: 7px;
 }
 
 
 
 
-#workspaces{
-  background: rgba(23, 23, 23, 0.0);
-  color: @textcolor;
-  box-shadow: none;
-  text-shadow: none;
-  border-radius: 9px;
-  transition: 0.2s ease;
+/* Workspaces: small dots close together, the active one stretched into a pill with the
+   same gradient as the bar's border. The buttons have no text (format ""), so their size
+   is the dot: the vertical margin centers it in the bar. */
+#workspaces {
+  margin: 0px 6px 0px 10px;
 }
 
 #workspaces button {
-  background: rgba(0.0, 0.0, 0.0, 0.0);
-  color: @textcolor;
+  min-width: 14px;
+  min-height: 14px;
+  margin: 10px 4px;
+  padding: 0px;
+  font-size: 0px;
+  border: none;
+  border-radius: 14px;
   box-shadow: none;
-  text-shadow: none;
-  border-radius: 9px;
-  transition: 0.2s ease;
+  background: alpha(@primary, 0.45);
+  transition: all 0.25s ease;
 }
 
-#workspaces button.active {
-  color: @textcolor;   
-  transition: all 0.3s ease;
+/* The empty label would still be one line of 18px text tall */
+#workspaces button label {
+  font-size: 0px;
+  min-height: 0px;
+  padding: 0px;
+}
+
+#workspaces button.empty {
+  background: alpha(@primary, 0.2);
 }
 
 #workspaces button:hover {
-  background: @textcolor;
-  color: @on_primary;
-  border-radius: 90px;
-  animation: ws_hover 20s ease-in-out 1;
-  transition: all 0.5s cubic-bezier(.55,-0.68,.48,1.682);
+  background: alpha(@primary, 0.75);
+}
+
+#workspaces button.active {
+  min-width: 36px;
+  background: linear-gradient(90deg, @primary, @tertiary);
+}
+
+#workspaces button.urgent {
+  background: @error;
 }
 
 
@@ -95,6 +123,25 @@ window#waybar {
   margin: 0px 6px 0px 6px;
 }
 
+/* The ethernet/bluetooth glyphs have little side bearing: a bit more room on the left
+   keeps the gaps even with the other icons (~12px) */
+#bluetooth {
+  color: @textcolor;
+  margin: 0px 6px 0px 10px;
+}
+
+#bluetooth.off, #bluetooth.disabled {
+  color: @outline;
+}
+
+#bluetooth.connected {
+  color: @tertiary;
+}
+
+#network.disconnected {
+  color: @outline;
+}
+
 
 
 #pulseaudio{
@@ -106,7 +153,6 @@ window#waybar {
 }
 
 #pulseaudio-slider {
-  margin: 0px 6px 0px 6px;
 }
 
 #pulseaudio-slider slider {
@@ -123,46 +169,6 @@ window#waybar {
 
 #pulseaudio-slider highlight {
     background-color: @textcolor;
-}
-
-#backlight{
-  color: @textcolor;
-  font-weight: bold;
-  opacity: 1;
-  margin: 0px 6px 0px 6px;
-}
-
-#backlight-slider {
-  margin: 0px 6px 0px 6px;
-}
-
-#backlight-slider slider {
-  min-height: 10px;
-  min-width: 10px;
-}
-#backlight-slider trough {
-  min-height: 5px;
-  min-width: 80px;
-  border-radius: 5px;
-  background-color: rgba(0,0,0,0.5);
-}
-#backlight-slider highlight {
-  background-color: @textcolor;
-}
-
-#idle_inhibitor {
-  color: @textcolor;
-  margin: 0px 6px 0px 6px;
-}
-
-#idle_inhibitor.activated {
-  color: @tertiary;
-}
-
-#power-profiles-daemon { 
-  color: @textcolor;
-  font-weight: normal;
-  margin: 0px 6px 0px 6px;
 }
 
 #battery{

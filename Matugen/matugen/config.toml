@@ -12,7 +12,7 @@ output_path = "~/.config/hypr/colors.lua"
 input_path  = "~/.config/matugen/templates/waybar-colors.css"
 output_path = "~/.config/waybar/colors.css"
 
-# hyprlauncher, hyprpwcenter, hyprpolkitagent, hyprshutdown (sourced by hyprtoolkit.conf)
+# hyprpwcenter, hyprpolkitagent, hyprshutdown (sourced by hyprtoolkit.conf)
 [templates.hyprtoolkit]
 input_path  = "~/.config/matugen/templates/hyprtoolkit-colors.conf"
 output_path = "~/.config/hypr/colors-hyprtoolkit.conf"
@@ -21,3 +21,13 @@ output_path = "~/.config/hypr/colors-hyprtoolkit.conf"
 [templates.hyprlock]
 input_path  = "~/.config/matugen/templates/hyprlock-colors.conf"
 output_path = "~/.config/hypr/colors-hyprlock.conf"
+
+# Notifications (dunst reads dunstrc.d/*.conf after dunstrc)
+[templates.dunst]
+input_path  = "~/.config/matugen/templates/dunst-colors.conf"
+output_path = "~/.config/dunst/dunstrc.d/colors.conf"
+
+# eww menus opened from Waybar (eww.scss imports colors.scss)
+[templates.eww]
+input_path  = "~/.config/matugen/templates/eww-colors.scss"
+output_path = "~/.config/eww/colors.scss"

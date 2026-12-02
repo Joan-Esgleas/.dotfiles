@@ -1,0 +1,92 @@
+;; App launcher (SUPER+SPACE, see hyprland.lua) and the menus opened from Waybar
+;; (see waybar/config.jsonc):
+;;   clock -> calendar, volume -> audio, network -> network,
+;;   bluetooth -> bluetooth, power button -> power (session + power profiles)
+;; Open/close them with scripts/menu.sh <name>; only one is open at a time.
+;; Styles in eww.scss, colors from the wallpaper (matugen -> colors.scss).
+
+;; ---------- Shared state ----------
+
+(defvar open_menu "")        ; menu.sh sets it: the polls below only run while their menu is open
+(defvar power_confirm "")    ; power action waiting for a second click
+(defvar wifi_pass_for "")    ; BSSID of the network whose password is being typed
+
+(include "widgets/common.yuck")
+(include "widgets/audio.yuck")
+(include "widgets/power.yuck")
+(include "widgets/network.yuck")
+(include "widgets/bluetooth.yuck")
+(include "widgets/calendar.yuck")
+(include "widgets/launcher.yuck")
+
+;; ---------- Windows ----------
+;; Menus sit on the overlay layer under the bar; the closer covers the rest of the screen
+;; (below the bar, so clicking another Waybar module switches menus) and closes on click.
+
+(defwindow closer
+  :monitor 0
+  :geometry (geometry :x "0" :y "0" :width "100%" :height "100%" :anchor "top left")
+  :stacking "fg"
+  :exclusive false
+  :focusable false
+  :namespace "eww-closer"
+  (eventbox :onclick "scripts/menu.sh close"
+            :onrightclick "scripts/menu.sh close"
+            :onmiddleclick "scripts/menu.sh close"
+    (box :class "closer")))
+
+(defwindow audio_menu
+  :monitor 0
+  :geometry (geometry :x "10px" :y "8px" :anchor "top right")
+  :stacking "overlay"
+  :exclusive false
+  :focusable false
+  :namespace "eww-menu"
+  (frame (audio-menu)))
+
+(defwindow power_menu
+  :monitor 0
+  :geometry (geometry :x "10px" :y "8px" :anchor "top right")
+  :stacking "overlay"
+  :exclusive false
+  :focusable false
+  :namespace "eww-menu"
+  (frame (power-menu)))
+
+;; Focusable: the Wi-Fi password field needs the keyboard (it has it while the menu is open)
+(defwindow network_menu
+  :monitor 0
+  :geometry (geometry :x "10px" :y "8px" :anchor "top right")
+  :stacking "overlay"
+  :exclusive false
+  :focusable true
+  :namespace "eww-menu"
+  (frame (network-menu)))
+
+(defwindow bluetooth_menu
+  :monitor 0
+  :geometry (geometry :x "10px" :y "8px" :anchor "top right")
+  :stacking "overlay"
+  :exclusive false
+  :focusable false
+  :namespace "eww-menu"
+  (frame (bluetooth-menu)))
+
+(defwindow calendar_menu
+  :monitor 0
+  :geometry (geometry :x "0px" :y "8px" :anchor "top center")
+  :stacking "overlay"
+  :exclusive false
+  :focusable false
+  :namespace "eww-menu"
+  (frame (calendar-menu)))
+
+;; Centered, focusable: the search field takes the keyboard while it is open
+(defwindow launcher_menu
+  :monitor 0
+  :geometry (geometry :x "0px" :y "-80px" :anchor "center")
+  :stacking "overlay"
+  :exclusive false
+  :focusable true
+  :namespace "eww-launcher"
+  (frame :class "translucent" (launcher-menu)))
