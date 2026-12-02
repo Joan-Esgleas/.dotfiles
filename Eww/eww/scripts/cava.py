@@ -26,7 +26,7 @@ CAVA_CONFIG = f"""
 bars = {BARS}
 framerate = 30
 [input]
-method = pipewire
+method = pulse
 source = auto
 [output]
 method = raw
