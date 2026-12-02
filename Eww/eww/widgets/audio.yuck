@@ -32,7 +32,7 @@
         (label :class "row-text" :xalign 0 :hexpand true :limit-width 34 :text {current})
         (label :class "count" :visible {arraylength(devices) > 1} :text {arraylength(devices)})
         (label :class "row-check" :text {open ? "󰅀" : "󰅂"})))
-    (revealer :reveal open :transition "slidedown" :duration "200ms"
+    (revealer :reveal open :transition "slidedown" :duration "120ms"
       (box :orientation "v" :space-evenly false
         (for d in devices
           (button :class "row ${d.default ? 'current' : ''}"
@@ -144,7 +144,7 @@
           (label :class "row-text" :xalign 0 :hexpand true :text "Applications")
           (label :class "count" :text {arraylength(audio.streams)})
           (label :class "row-check" :text {audio_apps_open ? "󰅀" : "󰅂"})))
-      (revealer :reveal audio_apps_open :transition "slidedown" :duration "200ms"
+      (revealer :reveal audio_apps_open :transition "slidedown" :duration "120ms"
         (box :orientation "v" :space-evenly false
           (for s in {audio.streams}
             (box :class "card" :orientation "v" :space-evenly false

@@ -6,6 +6,19 @@
   :initial '{"online":false,"wifi_device":"","wifi_on":false,"wifi_active":"","networks":[],"wired":[],"details":[],"wired_down":[],"busy":"","has_editor":false}'
   "scripts/network.py status")
 
+(defvar net_conn_open false)   ; the Active connections dropdown is unfolded
+(defvar net_eth_open false)    ; the Ethernet dropdown is unfolded
+(defvar net_wifi_open false)   ; the Wi-Fi networks dropdown is unfolded
+
+;; A dropdown's folded line: title, item count, chevron (var: the eww variable it toggles)
+(defwidget net-toggle [text count var open]
+  (button :class "row apps-toggle ${open ? 'active' : ''}"
+          :onclick "${EWW_CMD} update ${var}=${!open}"
+    (box :space-evenly false :spacing 6
+      (label :class "row-text" :xalign 0 :hexpand true :text text)
+      (label :class "count" :text count)
+      (label :class "row-check" :text {open ? "󰅀" : "󰅂"}))))
+
 (defwidget wifi-row [n]
   (box :orientation "v" :space-evenly false
     (box :class "row ${n.active ? 'active' : ''} ${net.busy == n.bssid ? 'busy' : ''}" :space-evenly false
@@ -26,15 +39,7 @@
             (label :class "row-check" :visible {n.active} :text "󰄬"))))
       (button :class "row-x" :visible {n.known} :tooltip "Forget this network"
               :onclick "scripts/network.py forget ${n.bssid}"
-        "󰆴"))
-    ;; Password: read from stdin (a quoted heredoc), so any character in it is safe
-    (revealer :reveal {wifi_pass_for == n.bssid} :transition "slidedown" :duration "150ms"
-      (box :orientation "v" :space-evenly false
-      (label :class "row-sub password-hint" :xalign 0 :text "Password for ${n.ssid} (Enter to connect)")
-      (input :class "password" :password true
-             :onaccept "${EWW_CMD} update wifi_pass_for=''; scripts/network.py connect-pass ${n.bssid} <<'EWW_PASSWORD_END'
-{}
-EWW_PASSWORD_END")))))
+        "󰆴"))))
 
 (defwidget network-menu []
   (box :orientation "v" :space-evenly false :width 400
@@ -49,41 +54,70 @@ EWW_PASSWORD_END")))))
               :onclick "scripts/network.py wifi-toggle"
         {net.wifi_on ? "󰔡" : "󰨙"}))
 
+    ;; Active connections (their details): a dropdown like the others, folded by default
     (box :orientation "v" :space-evenly false :visible {arraylength(net.details) > 0}
-      (section :text "CONNECTION")
-      (for d in {net.details}
-        (box :class "card details" :orientation "v" :space-evenly false
-          (box :class "details-title" :space-evenly false :spacing 6
-            (label :class "row-icon accent" :text {d.icon})
-            (label :xalign 0 :limit-width 32 :text {d.title}))
-          (for r in {d.rows}
-            (box :class "details-row" :space-evenly false
-              (label :class "details-key" :xalign 0 :text {r.k})
-              (label :class "details-value" :xalign 1 :hexpand true :limit-width 30 :text {r.v}))))))
+      (net-toggle :text "Active connections" :count {arraylength(net.details)}
+                  :var "net_conn_open" :open net_conn_open)
+      (revealer :reveal net_conn_open :transition "slidedown" :duration "120ms"
+        (box :orientation "v" :space-evenly false
+          (for d in {net.details}
+            (box :class "card details" :orientation "v" :space-evenly false
+              (box :class "details-title" :space-evenly false :spacing 6
+                (label :class "row-icon accent" :text {d.icon})
+                (label :xalign 0 :limit-width 32 :text {d.title}))
+              (for r in {d.rows}
+                (box :class "details-row" :space-evenly false
+                  (label :class "details-key" :xalign 0 :text {r.k})
+                  (label :class "details-value" :xalign 1 :hexpand true :limit-width 30 :text {r.v}))))))))
 
-    ;; Connected cables are in the CONNECTION card above
-    (box :orientation "v" :space-evenly false :visible {arraylength(net.wired_down) > 0}
-      (section :text "ETHERNET")
-      (for w in {net.wired_down}
-        (box :class "row ${w.connected ? 'active' : ''}" :space-evenly false :spacing 6
-          (label :class "row-icon" :text {w.connected ? "󰈀" : "󰈂"})
-          (box :orientation "v" :space-evenly false :hexpand true
-            (label :class "row-text" :xalign 0 :limit-width 30
-                   :text {w.connected ? w.connection : "Disconnected"})
-            (label :class "row-sub" :xalign 0 :text "${w.device}${w.ip != '' ? ' · ' + w.ip : ''}"))
-          (label :class "row-check" :visible {w.connected} :text "󰄬"))))
-
-    (section :text "WI-FI")
     (label :class "empty" :xalign 0 :visible {net.wifi_device == ""} :text "No Wi-Fi adapter")
     (label :class "empty" :xalign 0 :visible {net.wifi_device != "" && !net.wifi_on} :text "Wi-Fi is off")
     (label :class "empty" :xalign 0
            :visible {net.wifi_device != "" && net.wifi_on && arraylength(net.networks) == 0}
            :text "Looking for networks…")
+    ;; Networks to join: a dropdown like the others, with the password field inside
     (box :orientation "v" :space-evenly false
          :visible {arraylength(net.networks) > 0}
-      (box :orientation "v" :space-evenly false
-        (for n in {net.networks}
-          (wifi-row :n n))))
+      (net-toggle :text "Wi-Fi" :count {arraylength(net.networks)}
+                  :var "net_wifi_open" :open net_wifi_open)
+      (revealer :reveal net_wifi_open :transition "slidedown" :duration "120ms"
+        (box :orientation "v" :space-evenly false
+          (box :orientation "v" :space-evenly false
+            (for n in {net.networks}
+              (wifi-row :n n)))
+
+          ;; Password for the network picked above. It lives outside the rows: the 3s poll
+          ;; rebuilds every row, which would destroy a field inside one (focus and text too).
+          ;; The one-item "for" rebuilds it only when another network is picked, so it starts
+          ;; empty. Read from stdin (a quoted heredoc), so any character in it is safe.
+          ;; (Each "for" is in its own box: eww puts a bare one's items after its siblings.)
+          (box :orientation "v" :space-evenly false :visible {wifi_pass_for != ""}
+            (box :orientation "v" :space-evenly false
+              (for n in {net.networks}
+                (label :class "row-sub password-hint" :xalign 0 :visible {n.bssid == wifi_pass_for}
+                       :text "Password for ${n.ssid} (Enter to connect)")))
+            (box :orientation "v" :space-evenly false
+              (for b in {wifi_pass_for == "" ? "[]" : '["' + wifi_pass_for + '"]'}
+                (input :class "password" :password true
+                       :onaccept "${EWW_CMD} update wifi_pass_for=''; scripts/network.py connect-pass ${b} <<'EWW_PASSWORD_END'
+{}
+EWW_PASSWORD_END")))))))
+
+    ;; Connected cables are under Active connections above. The rest (Docker's veth cables
+    ;; among them) in a dropdown, folded by default, remembering how you left it.
+    (box :orientation "v" :space-evenly false :visible {arraylength(net.wired_down) > 0}
+      (net-toggle :text "Ethernet" :count {arraylength(net.wired_down)}
+                  :var "net_eth_open" :open net_eth_open)
+      (revealer :reveal net_eth_open :transition "slidedown" :duration "120ms"
+        (box :orientation "v" :space-evenly false
+          (for w in {net.wired_down}
+            (box :class "row ${w.connected ? 'active' : ''}" :space-evenly false :spacing 6
+              (label :class "row-icon" :text {w.connected ? "󰈀" : "󰈂"})
+              (box :orientation "v" :space-evenly false :hexpand true
+                (label :class "row-text" :xalign 0 :limit-width 30
+                       :text {w.connected ? w.connection : "Disconnected"})
+                (label :class "row-sub" :xalign 0 :text "${w.device}${w.ip != '' ? ' · ' + w.ip : ''}"))
+              (label :class "row-check" :visible {w.connected} :text "󰄬"))))))
 
     (button :class "footer-btn" :onclick "scripts/menu.sh close; scripts/network.py settings"
       {net.has_editor ? "󰒓  Network settings" : "󰒓  Network settings (nmtui)"})))

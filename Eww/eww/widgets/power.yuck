@@ -65,7 +65,7 @@
           (label :class "row-sub" :xalign 0 :limit-width 40
                  :text {wallpapers.current != "" ? wallpapers.current : "Change the wallpaper and colors"}))
         (label :class "row-check" :text {wallpaper_open ? "󰅀" : "󰅂"})))
-    (revealer :reveal wallpaper_open :transition "slidedown" :duration "200ms"
+    (revealer :reveal wallpaper_open :transition "slidedown" :duration "120ms"
       (box :class "wall-grid" :orientation "v" :space-evenly false :spacing 8
         (label :class "empty" :xalign 0 :visible {wallpapers.count == 0}
                :text "No images in ~/.config/Wallpapers")
@@ -117,7 +117,7 @@
         (label :class "count" :visible {arraylength(brightness.screens) > 1}
                :text {arraylength(brightness.screens)})
         (label :class "row-check" :text {brightness_open ? "󰅀" : "󰅂"})))
-    (revealer :reveal brightness_open :transition "slidedown" :duration "200ms"
+    (revealer :reveal brightness_open :transition "slidedown" :duration "120ms"
       (box :orientation "v" :space-evenly false
         (box :orientation "v" :space-evenly false
           (for s in {brightness.screens}
