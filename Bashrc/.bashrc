@@ -1,4 +1,3 @@
-
 #!/bin/bash
 iatest=$(expr index "$-" i)
 
@@ -47,7 +46,6 @@ export EDITOR=nvim
 export VISUAL=nvim
 alias vim='nvim'
 alias vi='nvim'
-alias uvim='nvim --listen /tmp/nvimsocket'
 alias rcommit='git commit -m "$(curl -s https://whatthecommit.com/index.txt)"'
 
 # To have colors for ls and all grep commands such as grep, egrep and zgrep
@@ -66,24 +64,13 @@ export LESS_TERMCAP_us=$'\E[01;32m'
 alias ls='ls -Fh --color=always'
 alias cat='bat'
 alias python='python3'
-vmscp() {
-    scp -r "vm@192.168.122.177:/var/home/vm/TransferFolder/$1" .
-}
-
-
 
 #starship configuration
 export STARSHIP_CONFIG=~/.config/starship-themes/starship.toml
 eval "$(starship init bash)"
 
-
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:$HOME/.lmstudio/bin"
-# End of LM Studio CLI section
-
-
-# opencode
-export PATH=$HOME/.opencode/bin:$PATH
 
 # Unity CLI
 case ":${PATH}:" in *:"$HOME/.local/bin":*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
