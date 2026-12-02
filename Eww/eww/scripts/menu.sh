@@ -24,6 +24,7 @@ ensure_daemon() {
   [ -f "$EWW_DIR/colors.scss" ] || cp "$EWW_DIR/colors.default.scss" "$EWW_DIR/colors.scss"
   eww daemon >/dev/null 2>&1
   for _ in $(seq 50); do eww ping >/dev/null 2>&1 && return; sleep 0.1; done
+  return 1
 }
 
 # eww (GDK) knows monitors by model, not by connector: look the model up in Hyprland.
@@ -59,7 +60,12 @@ case "$1" in
     eww ping >/dev/null 2>&1 && close_all
     ;;
   audio|power|network|bluetooth|calendar|launcher)
-    ensure_daemon
+    # Without the daemon no menu opens: don't switch to the eww-menu submap, or every
+    # SUPER bind but SUPER+SPACE would stop working
+    if ! ensure_daemon; then
+      notify-send -a eww "eww" "The eww daemon isn't running (is eww in Hyprland's PATH?)" 2>/dev/null
+      exit 1
+    fi
     if open_menus | grep -qx "$1"; then
       close_all
       exit 0
@@ -80,7 +86,10 @@ case "$1" in
       audio)     touch "$CAVA_FLAG" ;;
     esac
     eww open closer "${screen[@]}" >/dev/null
-    eww open "${1}_menu" "${screen[@]}" >/dev/null
+    if ! eww open "${1}_menu" "${screen[@]}" >/dev/null; then
+      close_all
+      exit 1
+    fi
     hyprctl dispatch 'hl.dsp.submap("eww-menu")' >/dev/null 2>&1
     ;;
   *)

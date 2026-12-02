@@ -89,6 +89,15 @@ end)
 -------------------------------
 
 -- See https://wiki.hypr.land/configuring/core/environment-variables/
+-- The display manager starts Hyprland with PATH=/usr/local/bin:/usr/bin, but eww (and other
+-- programs built by hand) live in ~/.local/bin: without this, autostart, Waybar and the binds
+-- can't find them.
+do
+    local home, path = os.getenv("HOME"), os.getenv("PATH") or "/usr/local/bin:/usr/bin"
+    if home and not (":" .. path .. ":"):find(":" .. home .. "/.local/bin:", 1, true) then
+        hl.env("PATH", home .. "/.local/bin:" .. path)
+    end
+end
 hl.env("QT_QPA_PLATFORMTHEME", "hyprqt6engine") -- Qt theming, see hyprqt6engine.conf
 hl.env("GDK_BACKEND", "wayland,x11,*")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
