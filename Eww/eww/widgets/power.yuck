@@ -104,8 +104,10 @@
                         : "Locks after 10 min, screen off at 11, suspend at 30"}))
         (label :class "toggle ${idle_inhibited ? '' : 'off'}" :text {idle_inhibited ? "󰔡" : "󰨙"})))
 
+    ;; Power: screen brightness, then the profiles (only with power-profiles-daemon)
+    (section :text "POWER")
     ;; Brightness: one row when folded, a slider per screen when unfolded
-    (button :class "row apps-toggle ${brightness_open ? 'active' : ''}"
+    (button :class "row ${brightness_open ? 'active' : ''}"
             :onclick "${EWW_CMD} update brightness_open=${!brightness_open}"
       (box :space-evenly false :spacing 6
         (label :class "row-icon" :text "󰃠")
@@ -125,14 +127,11 @@
                       : !brightness.has_ddcutil ? "Install ddcutil to change the brightness of your monitors"
                       : !brightness.has_i2c ? "Load the i2c-dev module to change the brightness of your monitors (setup.sh)"
                       : "No screen with brightness control (turn on DDC/CI in the monitor's menu)"})))
+    (box :class "profiles" :spacing 8 :space-evenly false
+         :visible {power_profiles["power-saver"] || power_profiles.balanced || power_profiles.performance}
+      (profile-button :profile "power-saver" :icon "󰌪" :text "Saver")
+      (profile-button :profile "balanced"    :icon "󰗑" :text "Balanced")
+      (profile-button :profile "performance" :icon "󰓅" :text "Performance"))
 
     (section :text "APPEARANCE")
-    (wallpaper-picker)
-
-    (box :orientation "v" :space-evenly false
-         :visible {power_profiles["power-saver"] || power_profiles.balanced || power_profiles.performance}
-      (section :text "POWER PROFILE")
-      (box :spacing 8 :space-evenly false
-        (profile-button :profile "power-saver" :icon "󰌪" :text "Saver")
-        (profile-button :profile "balanced"    :icon "󰗑" :text "Balanced")
-        (profile-button :profile "performance" :icon "󰓅" :text "Performance")))))
+    (wallpaper-picker)))
