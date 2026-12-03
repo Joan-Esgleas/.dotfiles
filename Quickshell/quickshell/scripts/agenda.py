@@ -7,6 +7,9 @@ this only reads what it already has.
 
   agenda.py json [Y M D]    JSON for the menu (default: today): the month of that day,
                               a dot per calendar on days with events, and that day's events
+  agenda.py serve           the same, as a JSON line for each "Y M D" line read on stdin
+                              ("" for today), keeping the calendars open between them:
+                              opening them is what takes seconds
 """
 import calendar
 import concurrent.futures
@@ -15,10 +18,12 @@ import json
 import locale
 import os
 import sys
+import time
 
 MAX_EVENTS = 8  # the menu grows with the list
 MAX_DOTS = 3  # dots under a day (one per calendar)
 CONNECT_TIMEOUT = 3  # seconds to wait for each calendar to open
+RETRY_AFTER = 60  # seconds before trying again a calendar that didn't open
 
 # Month and day names in the system language, like the clock above the calendar
 try:
@@ -45,50 +50,75 @@ def midnight(day):
     return datetime.datetime.combine(day, datetime.time()).astimezone()
 
 
-def read_events(first, last):
-    """Every event instance touching the days first..last (dates, inclusive)."""
-    import gi
-    gi.require_version("EDataServer", "1.2")
-    gi.require_version("ECal", "2.0")
-    gi.require_version("ICalGLib", "3.0")
-    from gi.repository import ECal, EDataServer
+class Calendars:
+    """The enabled calendars of evolution-data-server, opened once and kept open."""
 
-    start, end = midnight(first), midnight(last + datetime.timedelta(days=1))
-    events = []
-    registry = EDataServer.SourceRegistry.new_sync(None)
-    sources = registry.list_enabled(EDataServer.SOURCE_EXTENSION_CALENDAR)
+    def __init__(self):
+        import gi
+        gi.require_version("EDataServer", "1.2")
+        gi.require_version("ECal", "2.0")
+        gi.require_version("ICalGLib", "3.0")
+        from gi.repository import ECal, EDataServer
+        self.ECal, self.EDataServer = ECal, EDataServer
+        self.registry = EDataServer.SourceRegistry.new_sync(None)
+        self.clients = {}  # source uid -> (source, client)
+        self.failed = {}  # source uid -> when it didn't open
 
-    # Opening a calendar waits up to CONNECT_TIMEOUT for its account to be online, even
-    # when it then works offline from its cache: open them all at once, not one by one
-    def connect(source):
+    def connect(self, source):
         try:
-            return ECal.Client.connect_sync(source, ECal.ClientSourceType.EVENTS,
-                                            CONNECT_TIMEOUT, None)
+            return self.ECal.Client.connect_sync(source, self.ECal.ClientSourceType.EVENTS,
+                                                 CONNECT_TIMEOUT, None)
         except Exception:
             return None  # offline or broken account: show the rest
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(sources))) as pool:
-        clients = list(pool.map(connect, sources))
+    def update(self):
+        """Open the calendars enabled since the last time, forget the disabled ones."""
+        sources = self.registry.list_enabled(self.EDataServer.SOURCE_EXTENSION_CALENDAR)
+        uids = {s.get_uid() for s in sources}
+        for uid in list(self.clients):
+            if uid not in uids:
+                del self.clients[uid]
+        now = time.monotonic()
+        new = [s for s in sources if s.get_uid() not in self.clients
+               and now - self.failed.get(s.get_uid(), -RETRY_AFTER) >= RETRY_AFTER]
+        if not new:
+            return
+        # Opening a calendar waits up to CONNECT_TIMEOUT for its account to be online, even
+        # when it then works offline from its cache: open them all at once, not one by one
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(new)) as pool:
+            for source, client in zip(new, pool.map(self.connect, new)):
+                if client is not None:
+                    self.clients[source.get_uid()] = (source, client)
+                    self.failed.pop(source.get_uid(), None)
+                else:
+                    self.failed[source.get_uid()] = now
 
-    for source, client in zip(sources, clients):
-        if client is None:
-            continue
-        ext = source.get_extension(EDataServer.SOURCE_EXTENSION_CALENDAR)
+    def events(self, first, last):
+        """Every event instance touching the days first..last (dates, inclusive)."""
+        self.update()
+        start, end = midnight(first), midnight(last + datetime.timedelta(days=1))
+        events = []
+        for uid, (source, client) in list(self.clients.items()):
+            ext = source.get_extension(self.EDataServer.SOURCE_EXTENSION_CALENDAR)
 
-        def add(icomp, istart, iend, *_):
-            s, all_day = local_dt(istart)
-            e = local_dt(iend)[0] if iend else s
-            events.append({
-                "start": s, "end": max(s, e), "all_day": all_day,
-                "title": icomp.get_summary() or "(No title)",
-                "location": icomp.get_location() or "",
-                "calendar": source.get_display_name(),
-                "color": ext.get_color() or "#888888",
-            })
-            return True
+            def add(icomp, istart, iend, *_):
+                s, all_day = local_dt(istart)
+                e = local_dt(iend)[0] if iend else s
+                events.append({
+                    "start": s, "end": max(s, e), "all_day": all_day,
+                    "title": icomp.get_summary() or "(No title)",
+                    "location": icomp.get_location() or "",
+                    "calendar": source.get_display_name(),
+                    "color": ext.get_color() or "#888888",
+                })
+                return True
 
-        client.generate_instances_sync(int(start.timestamp()), int(end.timestamp()), None, add, None)
-    return events
+            try:
+                client.generate_instances_sync(int(start.timestamp()), int(end.timestamp()),
+                                               None, add, None)
+            except Exception:
+                del self.clients[uid]  # gone (evolution-data-server restarted?): reopen next time
+        return events
 
 
 def on_day(ev, day):
@@ -115,11 +145,17 @@ def ymd(day):
     return f"{day.year} {day.month} {day.day}"
 
 
+_calendars = None
+
+
 def menu_json(sel):
+    global _calendars
     today = datetime.date.today()
     weeks = calendar.Calendar(firstweekday=0).monthdatescalendar(sel.year, sel.month)
     try:
-        events = read_events(weeks[0][0], weeks[-1][-1])
+        if _calendars is None:
+            _calendars = Calendars()
+        events = _calendars.events(weeks[0][0], weeks[-1][-1])
         error = ""
     except Exception as e:  # no evolution-data-server, missing typelibs...
         events, error = [], f"Can't read calendars: {e}"
@@ -172,10 +208,22 @@ def menu_json(sel):
     }, ensure_ascii=False)
 
 
+def parse_day(args):
+    return datetime.date(*map(int, args)) if args else datetime.date.today()
+
+
 def main(argv):
     cmd, args = (argv[1] if len(argv) > 1 else ""), argv[2:]
+    if cmd == "serve":
+        for line in sys.stdin:
+            try:
+                day = parse_day(line.split())
+            except (TypeError, ValueError):
+                continue
+            print(menu_json(day), flush=True)
+        return 0
     try:
-        day = datetime.date(*map(int, args)) if args else datetime.date.today()
+        day = parse_day(args)
     except (TypeError, ValueError):
         cmd = ""
     if cmd == "json":
