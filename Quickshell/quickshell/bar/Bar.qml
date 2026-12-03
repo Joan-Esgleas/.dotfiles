@@ -3,7 +3,7 @@
 //   left:   workspaces, taskbar, active window's title
 //   center: clock (opens the calendar)
 //   right:  tray, network, bluetooth, volume (hover: microphone and slider),
-//           notifications, power
+//           battery (laptops), notifications, power
 // Clicking network, bluetooth, the volume, the bell, the clock or power opens its menu
 // (menus/); clicking it again or anywhere else closes it.
 import QtQuick
@@ -97,6 +97,7 @@ PanelWindow {
             BarNetwork {}
             BarBluetooth {}
             BarAudio {}
+            BarBattery {}
             BarText {
                 text: Notifs.bell.text
                 color: Notifs.bell.class === "unread" ? Theme.tertiary

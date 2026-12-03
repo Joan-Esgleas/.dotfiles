@@ -16,17 +16,25 @@ INHIBITOR="^systemd-inhibit .*qs-idle-inhibitor"
 SWAY_SCRIPTS="$HOME/.config/sway/scripts"
 [ -n "$SWAYSOCK" ] && [ -z "$HYPRLAND_INSTANCE_SIGNATURE" ] && sway=1 || sway=""
 
+# Power profiles over D-Bus: the same API from power-profiles-daemon (Arch, Hyprland PC) and
+# tuned-ppd (Fedora), which has no powerprofilesctl
+ppd() {
+  local verb="$1"; shift
+  busctl --system "$verb" org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles \
+    org.freedesktop.UPower.PowerProfiles "$@"
+}
+
 case "$1" in
   profiles)
     # {"current":"balanced","power-saver":true,"balanced":true,"performance":false}
-    current="$(powerprofilesctl get 2>/dev/null)"
-    list="$(powerprofilesctl list 2>/dev/null)"
-    has() { grep -qE "^[* ]*$1:$" <<< "$list" && echo true || echo false; }
+    current="$(ppd get-property ActiveProfile 2>/dev/null | sed -n 's/^s "\(.*\)"$/\1/p')"
+    list="$(ppd get-property Profiles 2>/dev/null)"
+    has() { grep -q "\"Profile\" s \"$1\"" <<< "$list" && echo true || echo false; }
     echo "{\"current\":\"$current\",\"power-saver\":$(has power-saver),\"balanced\":$(has balanced),\"performance\":$(has performance)}"
     ;;
   profile)
     case "$2" in
-      power-saver|balanced|performance) powerprofilesctl set "$2" ;;
+      power-saver|balanced|performance) ppd set-property ActiveProfile s "$2" ;;
     esac
     ;;
   idle)
