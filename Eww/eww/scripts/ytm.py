@@ -678,6 +678,17 @@ class Daemon:
 
     # ---------- views
 
+    def error_text(self, e):
+        """What the menu shows for a failed view. Expired headers don't fail on their own:
+        YouTube answers as if logged out (a "Sign in" page ytmusicapi can't parse, or an
+        error with no message), so those mean: log in again."""
+        text = str(e)
+        logged_out = ("signInEndpoint" in text or "singleColumnBrowseResultsRenderer" in text
+                      or (type(e).__name__ == "YTMusicServerError" and text in ("", "None")))
+        if self.auth and logged_out:
+            return "YouTube Music logged you out: run ytm.py auth again (see its --help)"
+        return text[:200] if text and text != "None" else type(e).__name__
+
     def set_view(self, tab, **kw):
         self.views[tab] = dict(self.views[tab], **kw)
         self.changed()
@@ -689,7 +700,7 @@ class Daemon:
             items = await coro
         except Exception as e:
             print(f"{tab}:", repr(e), flush=True)
-            self.set_view(tab, loading=False, error=str(e)[:200] or type(e).__name__)
+            self.set_view(tab, loading=False, error=self.error_text(e))
             return
         self.set_view(tab, loading=False, items=items)
 
