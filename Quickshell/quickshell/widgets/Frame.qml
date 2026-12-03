@@ -1,6 +1,6 @@
 // A menu's box, like the bar: dark background with the wallpaper's hue inside a
 // primary -> tertiary gradient border. Children are laid out in a column contentWidth wide.
-// translucent: see-through background, blurred by Hyprland (the launcher)
+// translucent: see-through background, blurred by Hyprland (the launcher; not in Sway)
 import QtQuick
 import QtQuick.Layouts
 import qs

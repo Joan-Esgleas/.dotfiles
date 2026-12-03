@@ -258,7 +258,7 @@ Frame {
             FooterButton {
                 text: "󰃭  Open calendar app"
                 onClicked: {
-                    Cmd.detached([Quickshell.env("HOME") + "/.config/hypr/scripts/default-app.sh", "calendar"])
+                    Cmd.detached([Config.wmScript("default-app.sh"), "calendar"])
                     Menus.close()
                 }
             }

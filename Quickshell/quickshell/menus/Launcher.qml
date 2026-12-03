@@ -2,12 +2,14 @@
 // unless you move), Up/Down/Tab move through the list, Escape or a click outside closes it.
 // Apps are the .desktop files Quickshell finds (DesktopEntries); each launch is counted in
 // ~/.cache/quickshell/launcher-usage.json to put often used apps first (the eww launcher's
-// counts are read once from ~/.cache/eww). Apps are started by Hyprland with gtk-launch,
-// so they get its environment and window rules, and Terminal=true apps work.
+// counts are read once from ~/.cache/eww). Apps are started by the compositor (Hyprland or
+// Sway) with gtk-launch, so they get its environment and window rules, and Terminal=true
+// apps work. Its background is see-through only in Hyprland, which blurs behind it.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.I3
 import Quickshell.Io
 import Quickshell.Widgets
 import qs
@@ -41,7 +43,7 @@ Frame {
     }
     readonly property var results: rank(query, apps, usage)
 
-    translucent: true
+    translucent: !Config.sway   // Sway doesn't blur
     contentWidth: 560
 
     // A list (or a string) as one string
@@ -109,10 +111,12 @@ Frame {
         usage = u
         usageView.setText(JSON.stringify(u))
         Menus.close()
-        if (/^[A-Za-z0-9._@+-]+$/.test(e.id))
-            Hyprland.dispatch(Hyprland.usingLua ? `hl.dsp.exec_cmd("gtk-launch ${e.id}")` : `exec gtk-launch ${e.id}`)
-        else
+        if (!/^[A-Za-z0-9._@+-]+$/.test(e.id))
             Cmd.detached(["gtk-launch", e.id])
+        else if (Config.sway)
+            I3.dispatch(`exec gtk-launch ${e.id}`)
+        else
+            Hyprland.dispatch(Hyprland.usingLua ? `hl.dsp.exec_cmd("gtk-launch ${e.id}")` : `exec gtk-launch ${e.id}`)
     }
 
     function move(delta) {

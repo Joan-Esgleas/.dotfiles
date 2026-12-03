@@ -9,7 +9,8 @@
 //   widgets/   pieces the menus share
 //   scripts/   backends the menus run (nmcli, bluetoothctl, ddcutil, calendars, ...)
 //
-// Open and close menus from outside (Hyprland binds, scripts):
+// Runs in Hyprland or Sway (Config.compositor).
+// Open and close menus from outside (Hyprland/Sway binds, scripts):
 //   qs ipc call menu toggle <audio|power|network|bluetooth|notifications|calendar|music|launcher>
 //   qs ipc call menu wallpaper      the power menu with the wallpaper picker unfolded
 //   qs ipc call menu close

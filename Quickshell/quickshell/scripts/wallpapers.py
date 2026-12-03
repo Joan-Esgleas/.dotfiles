@@ -2,7 +2,7 @@
 """Wallpaper picker in the power menu (Quickshell) (the images in ~/.config/Wallpapers).
 
   wallpapers.py list        JSON: the images in rows of 3, with their thumbnails
-  wallpapers.py set <n>     use image number n of the list (scripts/wallpaper.sh in Hyprland)
+  wallpapers.py set <n>     use image number n of the list (scripts/wallpaper.sh in Hyprland or Sway)
 
 Thumbnails are made once with GdkPixbuf and kept in ~/.cache/eww/wallpapers (the path is
 kept from the eww menus, so they aren't made again); while they are missing the menu shows a
@@ -16,7 +16,9 @@ import sys
 
 WALL_DIR = os.path.expanduser("~/.config/Wallpapers")
 CURRENT = os.path.expanduser("~/.local/state/wallpaper/current")
-SET_WALLPAPER = os.path.expanduser("~/.config/hypr/scripts/wallpaper.sh")
+# The compositor's wallpaper.sh (Hyprland or Sway)
+SWAY = bool(os.environ.get("SWAYSOCK")) and not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+SET_WALLPAPER = os.path.expanduser(f"~/.config/{'sway' if SWAY else 'hypr'}/scripts/wallpaper.sh")
 CACHE = os.path.expanduser("~/.cache/eww/wallpapers")
 EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")   # same as wallpaper.sh
 PER_ROW = 3

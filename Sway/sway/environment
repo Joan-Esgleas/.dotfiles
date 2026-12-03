@@ -1,0 +1,13 @@
+# Environment of the Sway session: Fedora's start-sway sources this file (sh syntax) before
+# starting Sway, so every app started from Sway gets it. Log out and in to apply changes.
+
+# Programs built by hand live in ~/.local/bin: without this, autostart, the bar's menus and
+# the binds can't find them
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) PATH="$HOME/.local/bin:$PATH" ;;
+esac
+
+GDK_BACKEND="wayland,x11,*"
+QT_QPA_PLATFORM="wayland;xcb"
+XCURSOR_SIZE=24

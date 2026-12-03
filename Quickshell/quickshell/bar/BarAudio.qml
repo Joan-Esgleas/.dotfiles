@@ -1,7 +1,7 @@
 // Volume of the default output (PipeWire). Hovering it slides out the microphone and a
 // volume slider to its left.
 //   volume: click audio menu, right click mute, scroll ±5%
-//   microphone: click mute, right click hyprpwcenter
+//   microphone: click mute, right click the audio mixer (Config.audioMixer)
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -56,7 +56,7 @@ RowLayout {
                 color: root.source?.audio?.muted ? Theme.outline : Theme.primary
                 onClicked: m => {
                     if (m.button === Qt.RightButton)
-                        Cmd.detached(["hyprpwcenter"])
+                        Cmd.detached([Config.audioMixer])
                     else if (root.source?.audio)
                         root.source.audio.muted = !root.source.audio.muted
                 }

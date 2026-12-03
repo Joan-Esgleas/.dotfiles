@@ -1,8 +1,11 @@
 // A dot per workspace (always 1-3, plus any other that exists), the active one on this screen
 // stretched into a pill with the border's gradient. Brighter: has windows. Red: urgent.
+// Hyprland or Sway (Config.sway): in Sway a workspace only exists while it has windows or is
+// shown, so an existing one counts as not empty.
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.I3
 import qs
 import qs.widgets
 
@@ -10,22 +13,27 @@ Row {
     id: root
 
     property var screen
-    readonly property var monitor: screen ? Hyprland.monitorFor(screen) : null
+    readonly property bool sway: Config.sway
+    readonly property var monitor: !sway && screen ? Hyprland.monitorFor(screen) : null
+    readonly property var all: sway ? I3.workspaces.values : Hyprland.workspaces.values
     readonly property var ids: {
         const set = new Set(Config.persistentWorkspaces)
-        const all = Hyprland.workspaces.values
         for (let i = 0; i < all.length; i++)
-            if (all[i].id > 0)
-                set.add(all[i].id)
+            if (number(all[i]) > 0)
+                set.add(number(all[i]))
         return Array.from(set).sort((a, b) => a - b)
     }
 
     spacing: 8
 
+    // Workspace number (named workspaces have none: -1 in Sway, negative ids in Hyprland)
+    function number(ws) {
+        return sway ? ws.number : ws.id
+    }
+
     function workspace(id) {
-        const all = Hyprland.workspaces.values
         for (let i = 0; i < all.length; i++)
-            if (all[i].id === id)
+            if (number(all[i]) === id)
                 return all[i]
         return null
     }
@@ -38,8 +46,10 @@ Row {
 
             required property int modelData
             readonly property var ws: root.workspace(modelData)
-            readonly property bool active: root.monitor?.activeWorkspace?.id === modelData
-            readonly property bool empty: !ws || ws.toplevels.values.length === 0
+            readonly property bool active: root.sway
+                ? (ws?.active ?? false) && ws?.monitor?.name === root.screen?.name
+                : root.monitor?.activeWorkspace?.id === modelData
+            readonly property bool empty: !ws || (!root.sway && ws.toplevels.values.length === 0)
 
             width: active ? 36 : 14
             height: 14
@@ -80,7 +90,9 @@ Row {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    if (dot.ws)
+                    if (root.sway)
+                        I3.dispatch(`workspace number ${dot.modelData}`)
+                    else if (dot.ws)
                         dot.ws.activate()
                     else if (Hyprland.usingLua)
                         Hyprland.dispatch(`hl.dsp.focus({ workspace = "${dot.modelData}" })`)

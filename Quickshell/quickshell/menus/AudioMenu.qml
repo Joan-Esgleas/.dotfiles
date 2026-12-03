@@ -24,7 +24,7 @@ Frame {
             icon: "󰒓"
             onClicked: {
                 Menus.close()
-                Cmd.detached(["hyprpwcenter"])
+                Cmd.detached([Config.audioMixer])
             }
         }
     }

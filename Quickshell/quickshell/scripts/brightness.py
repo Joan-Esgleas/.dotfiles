@@ -66,10 +66,18 @@ SYSFS = os.environ.get("EWW_BACKLIGHT_SYSFS", "/sys/class/backlight")   # overri
 
 
 def panel_connectors():
-    """Laptop panel outputs in Hyprland (eDP-1...), to name the backlight."""
+    """Laptop panel outputs in Hyprland or Sway (eDP-1...), to name the backlight."""
+    panels = ("eDP", "LVDS", "DSI")
+    if os.environ.get("SWAYSOCK") and not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        _, text = run("swaymsg", "-r", "-t", "get_outputs")
+        try:
+            names = [o.get("name", "") for o in json.loads(text)]
+        except ValueError:
+            names = []
+        return [n for n in names if n.startswith(panels)]
     _, text = run("hyprctl", "monitors", "all")
     return [line.split()[1] for line in text.splitlines()
-            if line.startswith("Monitor ") and line.split()[1].startswith(("eDP", "LVDS", "DSI"))]
+            if line.startswith("Monitor ") and line.split()[1].startswith(panels)]
 
 
 def backlights():

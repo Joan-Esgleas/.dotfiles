@@ -22,6 +22,23 @@ Singleton {
 
     readonly property string scripts: Quickshell.shellPath("scripts")
 
+    // The compositor the shell runs in: "hyprland" or "sway" (anything else is treated
+    // like Hyprland). The bar's workspaces, the launcher and the apps below follow it.
+    readonly property string compositor: Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ? "hyprland"
+                                       : Quickshell.env("SWAYSOCK") ? "sway" : "hyprland"
+    readonly property bool sway: compositor === "sway"
+
+    // The compositor's config folder (~/.config/hypr or ~/.config/sway): both have the same
+    // scripts/ (default-app.sh, wallpaper.sh)
+    readonly property string wmConfig: Quickshell.env("HOME") + "/.config/" + (sway ? "sway" : "hypr")
+
+    // Audio mixer (the gear in the audio menu, right click on the microphone)
+    readonly property string audioMixer: sway ? "pavucontrol" : "hyprpwcenter"
+
+    function wmScript(name) {
+        return wmConfig + "/scripts/" + name
+    }
+
     function script(name) {
         return scripts + "/" + name
     }

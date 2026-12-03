@@ -1,4 +1,4 @@
-// Power menu: lock, log out, reload Hyprland, reboot, shut down; system info (CPU/GPU
+// Power menu: lock, log out, reload Hyprland/Sway, reboot, shut down; system info (CPU/GPU
 // temperature and load, RAM, disk); keep awake (idle inhibitor); screen brightness; power
 // profiles; and a wallpaper picker (~/.config/Wallpapers).
 // Log out, reboot and shut down ask for a second click.
@@ -356,7 +356,7 @@ Frame {
         ProfileButton { profile: "performance"; icon: "󰓅"; label: "Performance" }
     }
 
-    // Wallpaper picker: changing it recolors everything (hypr/scripts/wallpaper.sh)
+    // Wallpaper picker: changing it recolors everything (hypr|sway/scripts/wallpaper.sh)
     Section { text: "APPEARANCE" }
     Clickable {
         Layout.fillWidth: true

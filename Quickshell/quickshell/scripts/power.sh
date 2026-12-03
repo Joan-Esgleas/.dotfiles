@@ -5,11 +5,16 @@
 #   power.sh profile <name>      set the power profile (power-saver, balanced, performance)
 #   power.sh info                JSON: "user@host" and "up 2 hours, 5 minutes"
 #   power.sh idle                "true" while the idle inhibitor is on
-#   power.sh idle-toggle         keep awake: no auto-lock, screen off or suspend (hypridle)
+#   power.sh idle-toggle         keep awake: no auto-lock, screen off or suspend (hypridle/swayidle)
 #   power.sh lock | logout | reload | reboot | shutdown
+#
+# Works in Hyprland and in Sway (~/.config/sway/scripts: lock.sh, idle.sh).
 
-# hypridle honors systemd "idle" inhibitor locks: one is held while this process runs
+# hypridle honors systemd "idle" inhibitor locks: one is held while this process runs.
+# swayidle doesn't, so in Sway keeping awake stops swayidle (idle.sh starts it again).
 INHIBITOR="^systemd-inhibit .*qs-idle-inhibitor"
+SWAY_SCRIPTS="$HOME/.config/sway/scripts"
+[ -n "$SWAYSOCK" ] && [ -z "$HYPRLAND_INSTANCE_SIGNATURE" ] && sway=1 || sway=""
 
 case "$1" in
   profiles)
@@ -25,10 +30,16 @@ case "$1" in
     esac
     ;;
   idle)
-    pgrep -f "$INHIBITOR" >/dev/null && echo true || echo false
+    if [ -n "$sway" ]; then
+      pgrep -xu "$USER" swayidle >/dev/null && echo false || echo true
+    else
+      pgrep -f "$INHIBITOR" >/dev/null && echo true || echo false
+    fi
     ;;
   idle-toggle)
-    if ! pkill -f "$INHIBITOR"; then
+    if [ -n "$sway" ]; then
+      pkill -xu "$USER" swayidle || setsid -f "$SWAY_SCRIPTS/idle.sh" >/dev/null 2>&1
+    elif ! pkill -f "$INHIBITOR"; then
       setsid -f systemd-inhibit --what=idle --who=quickshell --why=qs-idle-inhibitor \
         sleep infinity >/dev/null 2>&1
     fi
@@ -37,22 +48,27 @@ case "$1" in
     echo "{\"title\":\"$(id -un)@$(uname -n)\",\"uptime\":\"$(uptime -p)\"}"
     ;;
   lock)
+    [ -n "$sway" ] && exec "$SWAY_SCRIPTS/lock.sh"
     pidof hyprlock >/dev/null || setsid -f hyprlock >/dev/null 2>&1
     ;;
   logout)
+    [ -n "$sway" ] && exec swaymsg exit >/dev/null
     setsid -f hyprshutdown -t "Logging out..." >/dev/null 2>&1
     ;;
   reload)
+    [ -n "$sway" ] && exec swaymsg reload >/dev/null
     hyprctl reload >/dev/null
     ;;
   reboot)
+    [ -n "$sway" ] && exec systemctl reboot
     # hyprshutdown closes the apps gracefully before running the command
     setsid -f hyprshutdown -t "Restarting..." -p "systemctl reboot" >/dev/null 2>&1
     ;;
   shutdown)
+    [ -n "$sway" ] && exec systemctl poweroff
     setsid -f hyprshutdown -t "Shutting down..." -p "systemctl poweroff" >/dev/null 2>&1
     ;;
   *)
-    sed -n '2,9p' "$0"; exit 1
+    sed -n '2,11p' "$0"; exit 1
     ;;
 esac

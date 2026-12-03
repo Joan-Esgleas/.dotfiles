@@ -3,6 +3,11 @@
 # The packages they need are listed in requirements.txt (Arch) and requirements_fedora.txt:
 #   paru -S --needed - < requirements.txt   (hyprqt6engine and wl-clipboard-history are in the AUR)
 #   sudo dnf install $(cat requirements_fedora.txt)   (the hypr* packages and quickshell come from a Hyprland COPR)
+# The Sway setup (the low-memory laptop, Fedora Sway) needs only requirements_sway_fedora.txt:
+#   sudo dnf install $(cat requirements_sway_fedora.txt)
+#   optional: swappy (annotate screenshots), cava (audio menu visualizer), tuned-ppd (power
+#   profiles), evolution-data-server (events in the calendar menu)
+#   ./setup.sh Fonts Wallpapers Bashrc Neovim Sway Quickshell Dunst Alacritty Theme Matugen
 # Apps installed as flatpaks (Flathub), on either distro:
 #   flatpak install flathub org.gnome.Calendar
 #
@@ -118,6 +123,24 @@ Hyprland() {
   ~/.config/hypr/scripts/default-apps.sh
 }
 
+# Sway, for the low-memory laptop: the same bar, menus and launcher (Quickshell), keybinds,
+# notifications and wallpaper colors as Hyprland, with lighter apps (Sway/sway/config)
+Sway() {
+  ask "Install Sway?" || return
+  # A real folder, so the files matugen generates (colors.conf) stay out of the repo
+  mkdir -p ~/.config/sway/
+  # With --adopt stow would put an existing config in the repo over ours: keep a copy instead
+  local f
+  for f in config environment monitors.conf default-apps.conf; do
+    if [ -f ~/.config/sway/$f ] && [ ! -L ~/.config/sway/$f ]; then
+      mv ~/.config/sway/$f ~/.config/sway/$f.bkp
+    fi
+  done
+  stow --adopt -vt ~/.config Sway
+  # Default apps (Sway/sway/default-apps.conf)
+  ~/.config/sway/scripts/default-apps.sh
+}
+
 # The old bar, kept as a fallback (Quickshell is the one Hyprland starts): ./setup.sh Waybar,
 # then run `waybar` instead of `qs`. Its menus were eww's, which live on the eww branch.
 Waybar() {
@@ -178,12 +201,17 @@ Theme() {
   stow --adopt -vt ~/.config Theme
 }
 
-# Hyprland and bar colors taken from the wallpaper (SUPER+W / SUPER+SHIFT+W to change it)
+# Hyprland/Sway and bar colors taken from the wallpaper (SUPER+W / SUPER+SHIFT+W to change it)
 Matugen() {
   ask "Install wallpaper-based colors (matugen)?" || return
   mkdir -p ~/.config
   stow --adopt -vt ~/.config Matugen
-  ~/.config/hypr/scripts/wallpaper.sh "$(realpath ~/.local/state/wallpaper/current 2>/dev/null || echo ~/.config/Wallpapers/fierwatchWallpaper.jpg)"
+  # The compositor's wallpaper.sh: Sway's in a Sway session or without Hyprland's
+  local wallpaper=~/.config/hypr/scripts/wallpaper.sh
+  if [ -n "$SWAYSOCK" ] || [ ! -x "$wallpaper" ]; then
+    wallpaper=~/.config/sway/scripts/wallpaper.sh
+  fi
+  "$wallpaper" "$(realpath ~/.local/state/wallpaper/current 2>/dev/null || echo ~/.config/Wallpapers/fierwatchWallpaper.jpg)"
 }
 
 # KWIN_DRM_DEVICES con /dev/dri/cardN se rompe si cambia el orden en que el kernel
@@ -316,6 +344,7 @@ Wallpapers
 Bashrc
 Neovim
 Hyprland
+Sway
 Quickshell
 Dunst
 Swappy

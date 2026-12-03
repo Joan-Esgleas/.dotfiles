@@ -1,0 +1,26 @@
+# matugen for Sway (the low-memory laptop): Material You colors from the wallpaper.
+# Run by ~/.config/sway/scripts/wallpaper.sh (matugen -c ~/.config/matugen/sway.toml), which also
+# reloads Sway (the bar follows its file). config.toml is the Hyprland one.
+# Template syntax: https://github.com/InioX/matugen/wiki
+
+[config]
+
+# Window borders (included by ~/.config/sway/config)
+[templates.sway]
+input_path  = "~/.config/matugen/templates/sway-colors.conf"
+output_path = "~/.config/sway/colors.conf"
+
+# The bar, its menus and the launcher (Quickshell: Theme.qml reads colors.json)
+[templates.quickshell]
+input_path  = "~/.config/matugen/templates/quickshell-colors.json"
+output_path = "~/.config/quickshell/colors.json"
+
+# Lock screen (swaylock reads its config on every lock)
+[templates.swaylock]
+input_path  = "~/.config/matugen/templates/swaylock-config"
+output_path = "~/.config/swaylock/config"
+
+# Notifications (dunst reads dunstrc.d/*.conf after dunstrc)
+[templates.dunst]
+input_path  = "~/.config/matugen/templates/dunst-colors.conf"
+output_path = "~/.config/dunst/dunstrc.d/colors.conf"
