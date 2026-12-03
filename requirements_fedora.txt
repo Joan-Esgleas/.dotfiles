@@ -46,7 +46,9 @@ matugen
 alacritty
 firefox
 dolphin
+quickshell
 waybar
+qt6-qtsvg
 blueman
 python3
 python3-gobject

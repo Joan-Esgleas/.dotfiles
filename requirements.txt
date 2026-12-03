@@ -46,7 +46,9 @@ glib2
 xdg-utils
 xdg-terminal-exec
 kconfig
-eww
+quickshell
+waybar
+qt6-svg
 matugen
 kdeconnect
 merkuro
@@ -54,7 +56,6 @@ evolution
 alacritty
 firefox
 dolphin
-waybar
 network-manager-applet
 blueman
 python

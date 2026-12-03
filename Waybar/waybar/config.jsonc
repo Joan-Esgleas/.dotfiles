@@ -22,10 +22,10 @@
 "custom/spacer":{ "format": " ", "tooltip": false },
 
 // No tooltips in the bar: every module has "tooltip": false (style.css hides the tray's).
-// Clicking clock, network, bluetooth, volume, the bell and power opens their eww menu
-// (~/.config/eww; scripts/menu.sh toggles it, clicking outside closes it).
+// Fallback bar (Quickshell's bar is the main one). Clicking clock, network, bluetooth, volume,
+// the bell and power opens their Quickshell menu (needs qs running: qs ipc call menu toggle ...).
 // Keep awake and the power profile are in the power menu.
-// Screen brightness is in the power menu too (eww).
+// Screen brightness is in the power menu too.
 // battery is for laptops: add "group/battery" to the bar there.
 
 
@@ -62,7 +62,7 @@
 "clock": {
   "format": "{:%H:%M - %d/%m/%y}",
   "rotate": 0,
-  "on-click": "~/.config/eww/scripts/menu.sh calendar",
+  "on-click": "qs ipc call menu toggle calendar",
   "tooltip": false,
   "locale": "es_ES.utf8",
 },
@@ -84,7 +84,7 @@
   "format-linked": "󰈀 {ifname} (No IP)",
   "format-disconnected": "󰖪",
   "interval": 2,
-  "on-click": "~/.config/eww/scripts/menu.sh network",
+  "on-click": "qs ipc call menu toggle network",
   "on-click-right": "nm-connection-editor",
 },
 
@@ -95,7 +95,7 @@
   "format-disabled": "󰂲",
   "format-connected": "󰂱",
   "format-no-controller": "",
-  "on-click": "~/.config/eww/scripts/menu.sh bluetooth",
+  "on-click": "qs ipc call menu toggle bluetooth",
   "on-click-right": "blueman-manager",
 },
 
@@ -123,7 +123,7 @@
   "tooltip": false,
    "format": "{icon} {volume}%",
    "format-muted": "󰝟 0%",
-   "on-click": "~/.config/eww/scripts/menu.sh audio",
+   "on-click": "qs ipc call menu toggle audio",
    "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
    "scroll-step": 5,
    "format-icons": {
@@ -174,22 +174,22 @@
 },
 
 
-// Bell: dunst's history in an eww menu. 󰂞 N = unread, 󰂛 = do not disturb (right click)
-// notifications.py sends signal 9 after every change, so it updates at once
+// Bell: dunst's history in the notifications menu. 󰂞 N = unread, 󰂛 = do not disturb (right click)
+// Refreshed every 2 s (notifications.py no longer signals Waybar)
 "custom/notifications": {
   "tooltip": false,
-  "exec": "~/.config/eww/scripts/notifications.py bar",
+  "exec": "~/.config/quickshell/scripts/notifications.py bar",
   "return-type": "json",
   "interval": 2,
   "signal": 9,
-  "on-click": "~/.config/eww/scripts/menu.sh notifications",
-  "on-click-right": "~/.config/eww/scripts/notifications.py dnd",
+  "on-click": "qs ipc call menu toggle notifications",
+  "on-click-right": "~/.config/quickshell/scripts/notifications.py dnd",
 },
 
 "custom/poweroff": {
   "tooltip": false,
   "format": "{icon}",
   "format-icons": ["⏻"],
-  "on-click": "~/.config/eww/scripts/menu.sh power",
+  "on-click": "qs ipc call menu toggle power",
 },
 }

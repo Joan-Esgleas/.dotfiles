@@ -1,5 +1,5 @@
 # matugen: Material You colors from the wallpaper
-# Run by ~/.config/hypr/scripts/wallpaper.sh, which also reloads Hyprland and Waybar.
+# Run by ~/.config/hypr/scripts/wallpaper.sh, which also reloads Hyprland (the bar follows its file).
 # Template syntax: https://github.com/InioX/matugen/wiki
 
 [config]
@@ -8,9 +8,15 @@
 input_path  = "~/.config/matugen/templates/hyprland-colors.lua"
 output_path = "~/.config/hypr/colors.lua"
 
+# Fallback bar (setup.sh Waybar)
 [templates.waybar]
 input_path  = "~/.config/matugen/templates/waybar-colors.css"
 output_path = "~/.config/waybar/colors.css"
+
+# The bar, its menus and the launcher (Quickshell: Theme.qml reads colors.json)
+[templates.quickshell]
+input_path  = "~/.config/matugen/templates/quickshell-colors.json"
+output_path = "~/.config/quickshell/colors.json"
 
 # hyprpwcenter, hyprpolkitagent, hyprshutdown (sourced by hyprtoolkit.conf)
 [templates.hyprtoolkit]
@@ -26,8 +32,3 @@ output_path = "~/.config/hypr/colors-hyprlock.conf"
 [templates.dunst]
 input_path  = "~/.config/matugen/templates/dunst-colors.conf"
 output_path = "~/.config/dunst/dunstrc.d/colors.conf"
-
-# eww menus opened from Waybar (eww.scss imports colors.scss)
-[templates.eww]
-input_path  = "~/.config/matugen/templates/eww-colors.scss"
-output_path = "~/.config/eww/colors.scss"
