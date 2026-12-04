@@ -55,6 +55,13 @@ Frame {
             on: root.net.wifi_on
             onClicked: root.run(["wifi-toggle"])
         }
+        IconButton {
+            icon: "󰒓"
+            onClicked: {
+                Cmd.script("network.py", ["settings"])
+                Menus.close()
+            }
+        }
     }
 
     // Live speed: download and upload, and the download of the last minute as a graph
@@ -344,14 +351,6 @@ Frame {
                     font.pixelSize: 16
                 }
             }
-        }
-    }
-
-    FooterButton {
-        text: root.net.has_editor ? "󰒓  Network settings" : "󰒓  Network settings (nmtui)"
-        onClicked: {
-            Menus.close()
-            Cmd.script("network.py", ["settings"])
         }
     }
 

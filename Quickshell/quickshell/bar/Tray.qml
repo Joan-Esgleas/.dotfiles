@@ -1,10 +1,12 @@
 // System tray. Click: activate (or its menu, for apps that only have one).
-// Right click: its menu. Middle click: secondary action. Scroll: sent to the app.
+// Right click: its menu (menus/TrayMenu.qml, themed like the other menus).
+// Middle click: secondary action. Scroll: sent to the app.
 import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import qs
+import qs.services
 
 Row {
     id: root
@@ -31,8 +33,7 @@ Row {
                 } else if (m.button === Qt.LeftButton && !modelData.onlyMenu) {
                     modelData.activate()
                 } else if (modelData.hasMenu) {
-                    const p = item.mapToItem(null, 0, item.height)
-                    modelData.display(root.window, p.x, p.y + 6)
+                    Menus.openTray(modelData, item)
                 }
             }
             onWheel: w => modelData.scroll(w.angleDelta.y / 120, false)

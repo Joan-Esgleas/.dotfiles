@@ -81,8 +81,8 @@ Frame {
                 vpad: 0
                 baseColor: it.critical ? Theme.alpha(Theme.error, 0.18) : Theme.card
                 onClicked: {
-                    Menus.close()
                     Cmd.script("notifications.py", ["show", String(item.it.id)])
+                    Menus.close()
                 }
 
                 RowLayout {

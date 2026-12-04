@@ -7,3 +7,4 @@ Dunst/dunst/dunstrc.d/monitor.conf
 Quickshell/quickshell/colors.json
 Wallpapers/Wallpapers/*
 Sway/sway/colors.conf
+__pycache__/

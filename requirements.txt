@@ -52,7 +52,8 @@ qt6-svg
 matugen
 kdeconnect
 merkuro
-evolution
+python-icalendar
+python-dateutil
 alacritty
 firefox
 dolphin

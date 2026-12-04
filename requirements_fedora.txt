@@ -73,4 +73,5 @@ xdg-desktop-portal-gtk
 adwaita-sans-fonts
 grub2-tools
 grubby
-evolution
+python3-icalendar
+python3-dateutil

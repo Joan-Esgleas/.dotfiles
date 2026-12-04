@@ -75,6 +75,7 @@ RowLayout {
     }
 
     BarText {
+        id: volumeText
         text: root.muted ? "󰝟 0%"
             : (root.headphones ? "\uf025" : ["\uf026", "\uf027", "\uf028"][Math.min(2, Math.floor(root.volume / 34))])
               + " " + root.volume + "%"
@@ -83,7 +84,7 @@ RowLayout {
                 if (root.sink?.audio)
                     root.sink.audio.muted = !root.sink.audio.muted
             } else {
-                Menus.toggle("audio")
+                Menus.toggle("audio", volumeText)
             }
         }
         onWheel: w => root.setVolume(root.volume + (w.angleDelta.y > 0 ? 5 : -5))

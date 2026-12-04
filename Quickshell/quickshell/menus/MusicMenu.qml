@@ -118,7 +118,7 @@ Frame {
     Header {
         icon: ""
         title: "YouTube Music"
-        sub: root.l.auth ? "" : "Not logged in: search only"
+        sub: root.l.expired ? "Logged out" : root.l.auth ? "" : "Not logged in: search only"
 
         IconButton {
             icon: "󰑐"
@@ -127,6 +127,27 @@ Frame {
         IconButton {
             icon: "󰅖"
             onClicked: Menus.close()
+        }
+    }
+
+    // Log in (a terminal explains how to copy the request headers and reads them)
+    Clickable {
+        id: loginButton
+        Layout.fillWidth: true
+        Layout.bottomMargin: 6
+        visible: Ytm.needsLogin
+        vpad: 8
+        baseColor: Theme.card
+        onClicked: {
+            Ytm.login()
+            Menus.close()
+        }
+
+        Txt {
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            text: root.l.expired ? "󰍂  Log in to YouTube Music again" : "󰍂  Log in to YouTube Music"
+            color: loginButton.hovered ? Theme.primary : Theme.dim
         }
     }
 
@@ -316,7 +337,7 @@ Frame {
         Empty {
             visible: root.l.tab !== "queue" && !root.view.loading && root.view.error === "" && root.view.items.length === 0
             text: root.l.tab === "top"
-                ? "Nothing yet: songs you play here are counted, and your YouTube Music history shows up once you log in (ytm.py auth)."
+                ? "Nothing yet: songs you play here are counted, and your YouTube Music history shows up once you log in."
                 : "Nothing found"
         }
         Repeater {
