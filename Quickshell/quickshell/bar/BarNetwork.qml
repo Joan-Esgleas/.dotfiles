@@ -35,6 +35,6 @@ BarText {
         if (m.button === Qt.RightButton)
             Cmd.detached(["nm-connection-editor"])
         else
-            Menus.toggle("network")
+            Menus.toggle("network", root)
     }
 }

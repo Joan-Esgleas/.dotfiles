@@ -42,6 +42,14 @@ Frame {
             on: root.bt.powered
             onClicked: root.run(["power"])
         }
+        IconButton {
+            visible: root.bt.has_manager
+            icon: "󰒓"
+            onClicked: {
+                Cmd.script("bluetooth.py", ["settings"])
+                Menus.close()
+            }
+        }
     }
 
     Section { text: "DEVICES" }
@@ -96,15 +104,6 @@ Frame {
                 visible: dev.d.paired
                 onClicked: root.run(["remove", dev.d.mac])
             }
-        }
-    }
-
-    FooterButton {
-        visible: root.bt.has_manager
-        text: "󰒓  Bluetooth settings"
-        onClicked: {
-            Menus.close()
-            Cmd.script("bluetooth.py", ["settings"])
         }
     }
 }

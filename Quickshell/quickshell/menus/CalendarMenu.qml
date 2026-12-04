@@ -1,6 +1,7 @@
 // Calendar menu: clock, date, a month calendar with a dot per calendar on days with events,
-// and the events of the selected day (scripts/agenda.py: the calendars synced by
-// evolution-data-server, the accounts in GNOME Calendar / Online Accounts). Opens on today.
+// and the events of the selected day (scripts/agenda.py: the accounts added with
+// `agenda.py setup`, the 󰒓 button: Google, CalDAV, .ics, evolution-data-server). Opens on today.
+// 󰐕 adds an event to the selected day, the trash of an event deletes it (after asking).
 // Next to it, the weather (scripts/weather.py, Open-Meteo): now and the next days, for a
 // place picked with the search button.
 import QtQuick
@@ -21,12 +22,59 @@ Frame {
     property bool weatherSearch: false
     property var weatherResults: []
     property string date: ""
+    // New event form
+    property bool creating: false
+    property bool allDay: false
+    property int calIndex: 0
+    readonly property var newCal: cal.calendars.length > 0 ? cal.calendars[calIndex % cal.calendars.length] : null
+    // The ref of the event whose deletion is being asked ("" none)
+    property string confirmRef: ""
 
     contentWidth: 340 + 16 + 1 + 16 + 300
 
     function show(ymd) {
-        if (ymd)
+        if (ymd) {
+            confirmRef = ""
             Agenda.show(ymd)
+        }
+    }
+
+    function pad(n) {
+        return (n < 10 ? "0" : "") + n
+    }
+
+    function openForm() {
+        confirmRef = ""
+        Agenda.actionError = ""
+        newTitle.text = ""
+        newLocation.text = ""
+        allDay = false
+        calIndex = 0   // agenda.py puts the last one used first
+        // Today: the next full hour; other days: 9:00
+        const now = new Date()
+        let h = cal.day === cal.today ? Math.min(now.getHours() + 1, 23) : 9
+        newStart.text = pad(h) + ":00"
+        newEnd.text = pad(Math.min(h + 1, 23)) + ":" + (h + 1 > 23 ? "59" : "00")
+        creating = true
+        newTitle.input.forceActiveFocus()
+    }
+
+    function submit() {
+        if (Agenda.busy || !newCal)
+            return
+        Agenda.create({
+            "cal": newCal.key, "title": newTitle.text, "day": cal.day, "all_day": allDay,
+            "start": newStart.text, "end": newEnd.text, "location": newLocation.text
+        })
+    }
+
+    Connections {
+        target: Agenda
+
+        function onActionDone() {
+            root.creating = false
+            root.confirmRef = ""
+        }
     }
 
     // weather.py prints its updates as JSON lines: {"weather": ..., "weather_results": ..., ...}
@@ -215,34 +263,242 @@ Frame {
                 }
             }
 
-            Section { text: root.cal.heading }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 6
+                spacing: 0
+
+                Section {
+                    Layout.topMargin: 0
+                    Layout.bottomMargin: 0
+                    text: root.cal.heading
+                }
+                IconButton {
+                    visible: root.cal.calendars.length > 0
+                    icon: root.creating ? "󰅖" : "󰐕"
+                    size: 16
+                    onClicked: {
+                        if (root.creating)
+                            root.creating = false
+                        else
+                            root.openForm()
+                    }
+                }
+                IconButton {
+                    icon: "󰒓"
+                    size: 16
+                    iconColor: Theme.dim
+                    onClicked: {
+                        Agenda.setup()
+                        Menus.close()
+                    }
+                }
+            }
+
+            // ---------- New event on the selected day
+            Card {
+                visible: root.creating
+                Layout.bottomMargin: 6
+                spacing: 6
+
+                TextField {
+                    id: newTitle
+                    placeholder: "Title"
+                    onAccepted: root.submit()
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    Toggle {
+                        on: root.allDay
+                        onClicked: root.allDay = !root.allDay
+                    }
+                    Txt {
+                        Layout.fillWidth: true
+                        text: "All day"
+                        color: root.allDay ? Theme.text : Theme.dim
+                        font.bold: false
+                    }
+                    TextField {
+                        id: newStart
+                        visible: !root.allDay
+                        Layout.fillWidth: false
+                        Layout.preferredWidth: 68
+                        placeholder: "9:00"
+                        onAccepted: root.submit()
+                    }
+                    Txt {
+                        visible: !root.allDay
+                        text: "–"
+                        color: Theme.dim
+                    }
+                    TextField {
+                        id: newEnd
+                        visible: !root.allDay
+                        Layout.fillWidth: false
+                        Layout.preferredWidth: 68
+                        placeholder: "10:00"
+                        onAccepted: root.submit()
+                    }
+                }
+                TextField {
+                    id: newLocation
+                    placeholder: "Location (optional)"
+                    onAccepted: root.submit()
+                }
+                // The calendar: click for the next one (right click: the previous one)
+                Clickable {
+                    Layout.fillWidth: true
+                    vpad: 6
+                    baseColor: Qt.rgba(0, 0, 0, 0.2)
+                    onClicked: b => {
+                        const n = root.cal.calendars.length
+                        if (n > 0)
+                            root.calIndex = (root.calIndex + (b === Qt.RightButton ? n - 1 : 1)) % n
+                    }
+
+                    Txt {
+                        text: "●"
+                        font.pixelSize: 12
+                        color: root.newCal ? root.newCal.color : Theme.dim
+                    }
+                    Txt {
+                        Layout.fillWidth: true
+                        text: root.newCal ? root.newCal.name : "No calendar to write to"
+                        elide: Text.ElideRight
+                        font.bold: false
+                    }
+                    Txt {
+                        visible: root.cal.calendars.length > 1
+                        text: "󰁔"
+                        color: Theme.dim
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    Txt {
+                        Layout.fillWidth: true
+                        text: Agenda.actionError
+                        color: Theme.error
+                        font.pixelSize: 11
+                        font.bold: false
+                        wrapMode: Text.WordWrap
+                    }
+                    Clickable {
+                        vpad: 6
+                        onClicked: root.creating = false
+
+                        Txt {
+                            text: "Cancel"
+                            color: Theme.dim
+                        }
+                    }
+                    Clickable {
+                        vpad: 6
+                        gradientFill: true
+                        onClicked: root.submit()
+
+                        Txt {
+                            text: Agenda.busy ? "Saving…" : "Create"
+                            color: Theme.primaryFg
+                        }
+                    }
+                }
+            }
+
             Empty {
                 visible: root.cal.error !== ""
                 text: root.cal.error
             }
             Empty {
                 visible: root.cal.error === "" && root.cal.events.length === 0
-                text: "No events"
+                text: Agenda.loading ? "Loading…" : "No events"
             }
             Repeater {
                 model: root.cal.events
 
-                Clickable {
+                ColumnLayout {
+                    id: evRow
+
                     required property var modelData
+                    readonly property bool asking: root.confirmRef !== "" && root.confirmRef === modelData.ref
 
                     Layout.fillWidth: true
-                    vpad: 6
-                    interactive: false
-                    spacing: 8
+                    spacing: 0
 
-                    Txt {
-                        text: "●"
-                        font.pixelSize: 12
-                        color: modelData.color
+                    Clickable {
+                        Layout.fillWidth: true
+                        vpad: 6
+                        interactive: false
+                        active: evRow.asking
+                        spacing: 8
+
+                        Txt {
+                            text: "●"
+                            font.pixelSize: 12
+                            color: evRow.modelData.color
+                        }
+                        RowText {
+                            text: evRow.modelData.title
+                            sub: evRow.modelData.sub
+                        }
+                        ForgetButton {
+                            visible: evRow.modelData.writable && !evRow.asking
+                            onClicked: {
+                                Agenda.actionError = ""
+                                root.creating = false
+                                root.confirmRef = evRow.modelData.ref
+                            }
+                        }
                     }
-                    RowText {
-                        text: modelData.title
-                        sub: modelData.sub
+                    // Delete? (this one / the whole series / no)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 28
+                        Layout.bottomMargin: 4
+                        visible: evRow.asking
+                        spacing: 4
+
+                        Txt {
+                            Layout.fillWidth: true
+                            text: Agenda.actionError !== "" ? Agenda.actionError
+                                : Agenda.busy ? "Deleting…"
+                                : evRow.modelData.recurring ? "Delete this or every one?" : "Delete this event?"
+                            color: Agenda.actionError !== "" ? Theme.error : Theme.dim
+                            font.pixelSize: 11
+                            font.bold: false
+                            wrapMode: Text.WordWrap
+                        }
+                        Repeater {
+                            model: evRow.modelData.recurring ? [["This one", false], ["All", true]] : [["Delete", false]]
+
+                            Clickable {
+                                required property var modelData
+
+                                hpad: 8
+                                vpad: 4
+                                radius: 6
+                                baseColor: Theme.alpha(Theme.error, 0.15)
+                                hoverColor: Theme.alpha(Theme.error, 0.3)
+                                onClicked: {
+                                    if (!Agenda.busy)
+                                        Agenda.remove(evRow.modelData.ref, modelData[1])
+                                }
+
+                                Txt {
+                                    text: modelData[0]
+                                    color: Theme.error
+                                    font.pixelSize: 12
+                                }
+                            }
+                        }
+                        ForgetButton {
+                            icon: "󰅖"
+                            onClicked: root.confirmRef = ""
+                        }
                     }
                 }
             }

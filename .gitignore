@@ -6,3 +6,4 @@ Dunst/dunst/dunstrc.d/colors.conf
 Dunst/dunst/dunstrc.d/monitor.conf
 Quickshell/quickshell/colors.json
 Wallpapers/Wallpapers/*
+__pycache__/

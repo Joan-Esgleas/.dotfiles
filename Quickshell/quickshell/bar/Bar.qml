@@ -30,6 +30,7 @@ PanelWindow {
     }
     implicitHeight: 42
     color: "transparent"
+    Component.onCompleted: Menus.barLeft = margins.left
     WlrLayershell.namespace: "quickshell-bar"
 
     GradientShape {
@@ -76,7 +77,7 @@ PanelWindow {
             id: clock
             anchors.centerIn: parent
             text: Qt.formatDateTime(time.date, "HH:mm - dd/MM/yy")
-            onClicked: Menus.toggle("calendar")
+            onClicked: Menus.toggle("calendar", clock)
 
             SystemClock {
                 id: time
@@ -98,6 +99,7 @@ PanelWindow {
             BarBluetooth {}
             BarAudio {}
             BarText {
+                id: bell
                 text: Notifs.bell.text
                 color: Notifs.bell.class === "unread" ? Theme.tertiary
                      : Notifs.bell.class === "dnd" || Notifs.bell.class === "off" ? Theme.outline
@@ -106,13 +108,14 @@ PanelWindow {
                     if (m.button === Qt.RightButton)
                         Notifs.run(["dnd"])
                     else
-                        Menus.toggle("notifications")
+                        Menus.toggle("notifications", bell)
                 }
             }
             BarText {
+                id: powerButton
                 text: "⏻"
                 color: Theme.error
-                onClicked: Menus.toggle("power")
+                onClicked: Menus.toggle("power", powerButton)
             }
         }
     }

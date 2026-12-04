@@ -20,6 +20,6 @@ BarText {
         if (m.button === Qt.RightButton)
             Cmd.detached(["blueman-manager"])
         else
-            Menus.toggle("bluetooth")
+            Menus.toggle("bluetooth", root)
     }
 }

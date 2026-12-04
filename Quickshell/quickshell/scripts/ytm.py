@@ -4,6 +4,7 @@ A small daemon (ytmusicapi + mpv) and its command line; every button runs one of
 
   ytm.py setup                  Python venv with ytmusicapi and yt-dlp (the daemon runs it if missing)
   ytm.py auth                   log in: paste the request headers of music.youtube.com (below)
+  ytm.py login                  the same, step by step for a terminal (the menu's log in button)
   ytm.py daemon                 run the daemon (the other commands start it when needed)
   ytm.py watch <player|lists>   print the state as JSON, one line per change (the shell reads it)
 
@@ -97,7 +98,7 @@ EMPTY = {
                "pos": 0, "dur": 0, "pos_str": "0:00", "dur_str": "0:00",
                "autoplay": True, "has_prev": False, "has_next": False, "online": False,
                "error": ""},
-    "lists": {"tab": "queue", "auth": False, "queue": [], "has_results": False,
+    "lists": {"tab": "queue", "auth": False, "expired": False, "queue": [], "has_results": False,
               "view": {"title": "", "loading": False, "error": "", "items": [], "id": ""}},
 }
 
@@ -223,6 +224,151 @@ def auth():
     sys.exit(p.returncode)
 
 
+LOGIN_HELP = """
+  Log in to YouTube Music
+  -----------------------
+  Search works without logging in; your playlists, history and Premium audio need it.
+  The widget logs in with the request headers your browser sends to YouTube Music:
+
+   1. In the private window that just opened (music.youtube.com), log in to your account.
+      Private, so nothing else you browse renews those cookies and breaks the copied ones.
+   2. Open the developer tools: F12 (or Ctrl+Shift+I) -> "Network" tab.
+   3. In YouTube Music click "Library" (or any page), then type  browse  in the
+      Network filter box and click a POST request named  browse?...
+   4. Copy its request headers:
+        Firefox:  right click it -> Copy Value -> Copy Request Headers
+        Chrome:   Headers tab -> "Request Headers" -> select them all from  accept: ...
+                  down to the last one, and copy (or right click -> Copy -> Copy request headers)
+   5. Paste them here and press Enter twice (or Ctrl-D).
+   6. Close the private window WITHOUT logging out (logging out would end the session
+      the widget uses).
+
+  They're saved in ~/.config/ytm-widget/browser.json (only you can read it). They give
+  access to your account: don't share that file. When YouTube logs you out, do this again.
+"""
+
+
+def read_pasted():
+    """Lines pasted in the terminal until an empty line or Ctrl-D, without showing them
+    (the cookies are long and secret). -> text"""
+    import termios
+    fd = sys.stdin.fileno()
+    old = None
+    if os.isatty(fd):
+        old = termios.tcgetattr(fd)
+        new = termios.tcgetattr(fd)
+        new[3] &= ~termios.ECHO
+        termios.tcsetattr(fd, termios.TCSANOW, new)
+    lines = []
+    try:
+        for line in sys.stdin:
+            if not line.strip():
+                if lines:
+                    break
+                continue
+            lines.append(line.rstrip("\n"))
+            print(f"\r  {len(lines)} lines read…", end="", flush=True)
+    finally:
+        if old is not None:
+            termios.tcsetattr(fd, termios.TCSANOW, old)
+        print()
+    return "\n".join(lines) + "\n" if lines else ""
+
+
+# The flag that opens a private window, by browser (the desktop file's or command's name)
+PRIVATE_FLAGS = [
+    (("firefox", "librewolf", "waterfox", "floorp", "zen", "mullvad"), "--private-window"),
+    (("chrom", "brave", "vivaldi", "edge", "thorium", "helium"), "--incognito"),
+    (("opera",), "--private"),
+]
+
+
+def private_browser(url):
+    """The command that opens url in a private window of the default browser (from its desktop
+    file, so flatpaks work too), or None if it doesn't know how."""
+    import shlex
+    try:
+        desktop = subprocess.run(["xdg-settings", "get", "default-web-browser"], capture_output=True,
+                                 text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        desktop = ""
+    dirs = [os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")]
+    dirs += (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+    dirs += [os.path.expanduser("~/.local/share/flatpak/exports/share"), "/var/lib/flatpak/exports/share"]
+    exec_line = ""
+    for d in dirs if desktop else []:
+        try:
+            with open(os.path.join(d, "applications", desktop)) as f:
+                in_entry = False
+                for line in f:
+                    line = line.strip()
+                    if line.startswith("["):
+                        in_entry = line == "[Desktop Entry]"
+                    elif in_entry and line.startswith("Exec="):
+                        exec_line = line[5:]
+                        break
+        except OSError:
+            continue
+        if exec_line:
+            break
+    try:
+        # without the field codes (%U) and flatpak's file-forwarding marks (@@u ... @@)
+        cmd = [a for a in shlex.split(exec_line) if not re.fullmatch(r"%[a-zA-Z]|@@[a-zA-Z]?", a)]
+    except ValueError:
+        cmd = []
+    if not cmd:  # no desktop file: the first browser found
+        for name in ("firefox", "librewolf", "chromium-browser", "chromium", "google-chrome", "brave-browser"):
+            if shutil.which(name):
+                cmd = [name]
+                break
+    names = (desktop + " " + " ".join(os.path.basename(a) for a in cmd)).lower()
+    for keys, flag in PRIVATE_FLAGS:
+        if cmd and any(k in names for k in keys):
+            return cmd + [flag, url]
+    return None
+
+
+def login():
+    """ytm.py login: open YouTube Music, explain how to copy the headers, read them, log in."""
+    if not os.path.exists(VENV_PY):
+        print("Installing ytmusicapi and yt-dlp first (once)…")
+        setup()
+    print(LOGIN_HELP)
+    url = "https://music.youtube.com/library"
+    cmd = private_browser(url)
+    try:
+        if cmd is None:
+            raise OSError
+        subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        print(f"  Open {url} in a private (incognito) window of your browser.\n")
+    while True:
+        print("  Paste the request headers (nothing shows while you paste), then Enter twice:")
+        try:
+            raw = read_pasted()
+        except KeyboardInterrupt:
+            print("\n  Cancelled.")
+            return 1
+        if not raw:
+            print("  Nothing pasted: cancelled.")
+            time.sleep(2)
+            return 1
+        if "cookie" not in raw.lower():
+            print("  Those have no Cookie header: copy the request headers (not the response ones)"
+                  "\n  of a request to music.youtube.com while logged in.\n")
+            continue
+        p = subprocess.run([VENV_PY, os.path.realpath(__file__), "_auth"], input=raw, text=True)
+        if p.returncode == 0:
+            print("\n  Done: logged in. The music menu has your playlists now.")
+            try:
+                input("  Press Enter to close.")
+            except (EOFError, KeyboardInterrupt):
+                pass
+            return 0
+        print("  Try again with the headers of another request (a POST to browse).\n")
+
+
 def _auth(raw):
     import ytmusicapi
     os.makedirs(CONFIG_DIR, exist_ok=True)
@@ -338,6 +484,7 @@ class Daemon:
         self.mpv = Mpv(self.mpv_changed)
         self.yt = None
         self.auth = False
+        self.expired = False       # YouTube answered as logged out: log in again
         self.cookie = ""          # the login's Cookie header, for yt-dlp
         self.api_lock = asyncio.Lock()
         self.watchers = {"player": set(), "lists": set()}
@@ -373,6 +520,7 @@ class Daemon:
                 with open(AUTH_FILE) as f:
                     headers = clean_headers(json.load(f))
                 self.yt, self.auth = YTMusic(json.dumps(headers)), True
+                self.expired = False
                 self.cookie = next((v for k, v in headers.items() if k.lower() == "cookie"), "")
                 return
             except Exception as e:  # broken or expired headers: search still works without them
@@ -479,7 +627,7 @@ class Daemon:
                                       "art": self.art(it.get("videoId") or it.get("playlistId") or "",
                                                       it.get("thumb", ""))}
                                      for it in view["items"]])
-        return {"tab": self.tab, "auth": self.auth, "queue": queue, "view": view,
+        return {"tab": self.tab, "auth": self.auth, "expired": self.expired, "queue": queue, "view": view,
                 "has_results": bool(self.query)}
 
     def changed(self):
@@ -686,7 +834,8 @@ class Daemon:
         logged_out = ("signInEndpoint" in text or "singleColumnBrowseResultsRenderer" in text
                       or (type(e).__name__ == "YTMusicServerError" and text in ("", "None")))
         if self.auth and logged_out:
-            return "YouTube Music logged you out: run ytm.py auth again (see its --help)"
+            self.expired = True
+            return "YouTube Music logged you out: log in again"
         return text[:200] if text and text != "None" else type(e).__name__
 
     def set_view(self, tab, **kw):
@@ -991,6 +1140,8 @@ def main():
             os._exit(0)
     elif cmd == "auth":
         auth()
+    elif cmd == "login":
+        sys.exit(login())
     elif cmd == "_auth":
         _auth(sys.stdin.read())
     elif cmd == "search":
