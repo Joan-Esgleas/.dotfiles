@@ -48,6 +48,8 @@ nm-connection-editor
 bluez
 python3
 python3-gobject
+python3-icalendar
+python3-dateutil
 gdk-pixbuf2
 jq
 gtk3
