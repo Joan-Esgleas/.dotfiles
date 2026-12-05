@@ -9,7 +9,7 @@
   notifications.py clear        remove them all
   notifications.py dnd          toggle do not disturb (dunst keeps them in the history)
 
-The volume/brightness popups (dunstify -a Volume/Brightness, hyprland.lua) are left out.
+The volume/brightness popups (dunstify -a Volume/Brightness, keybindings.lua) are left out.
 "Unread" = newer than the last time the menu was opened ($XDG_RUNTIME_DIR/qs-notif-seen:
 "<last open> <the one before>"; the open menu goes by the one before).
 The shell reads the state again when a command ends.

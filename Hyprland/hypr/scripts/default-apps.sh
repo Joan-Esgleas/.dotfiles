@@ -3,7 +3,7 @@
 #   - file types and links  -> ~/.config/mimeapps.list (xdg-mime)
 #   - terminal for KDE apps -> kdeglobals [General] TerminalApplication/TerminalService
 #   - terminal for GTK/GLib and others -> ~/.config/xdg-terminals.list (xdg-terminal-exec)
-# Run at login by hyprland.lua; run it by hand after editing the conf file.
+# Run at login by autostart.lua; run it by hand after editing the conf file.
 
 CONF="$HOME/.config/hypr/default-apps.conf"
 
